@@ -1,2 +1,0 @@
-arm,split,arch,wavelet,raw_acc,tuned_acc,tuned_bal_acc,tuned_kappa,tuned_macro_f1,bias,smoke,weights
-baseline224,image,scratch,False,0.6727,0.6618,0.6905,0.8394,0.6843,"[-0.1, 0.0, -0.2, 0.0, 0.6]",False,from scratch
