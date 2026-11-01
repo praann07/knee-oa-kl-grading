@@ -1,0 +1,2 @@
+arm,split,arch,wavelet,raw_acc,tuned_acc,tuned_bal_acc,tuned_kappa,tuned_macro_f1,bias,smoke,weights
+pretrained_r50,participant,pretrained,False,0.6878,0.6993,0.6896,0.8538,0.7017,"[-0.2, -0.3, 0.2, 0.1, -1.2]",False,torchvision download (Internet on)

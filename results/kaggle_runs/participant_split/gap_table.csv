@@ -1,0 +1,2 @@
+arm,split,arch,wavelet,raw_acc,tuned_acc,tuned_bal_acc,tuned_kappa,tuned_macro_f1,bias,smoke,weights
+participant_split,participant,scratch,False,0.6775,0.6709,0.677,0.8409,0.687,"[-0.4, -0.2, 0.1, 0.0, -1.0]",False,from scratch

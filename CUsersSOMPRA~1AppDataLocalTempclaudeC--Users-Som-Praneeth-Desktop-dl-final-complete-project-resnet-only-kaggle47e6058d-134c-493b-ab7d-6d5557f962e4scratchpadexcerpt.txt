@@ -1,0 +1,77 @@
+d data as ‘normal’
+or ‘anomalous’, followed by denoising of pseudo labels with CLIP. The
+final stage involves retraining on labelled and pseudo labelled data using
+the proposed Dual Centre Representation Learning (DCRL) which learns
+the centres of two representation spaces; normal and anomalous. Disease
+severity is then graded based on the distance to the learned centres.
+The proposed methodology outperforms existing techniques by margins
+of up to 24% in terms of OA detection and the disease severity scores
+correlate with the Kellgren-Lawrence grading system at the same level
+as human expert performance. Code available at https://github.com/
+niamhbelton/SS-FewSOME_Disease_Severity_Knee_Osteoarthritis.
+
+Keywords: Few Shot Anomaly Detection · Knee Osteoarthritis · Self-
+Supervision · Self-Supervised Learning · X-ray · Contrastive Learning
+· Few Labels · CLIP · Deep Learning · Machine Learning · Artificial
+Intelligence.
+
+## 1 Introduction
+
+Knee Osteoarthritis (OA) is a degenerative joint 
+=====
+
+
+The purpose of Stage 1, Self-Supervised FewSOME (SS-FewSOME) is to learn a
+representation of healthy X-rays. There are *K* ensembles trained on a dataset *XN*
+
+$$
+X_{N}
+$$ of size *N,* where *XN* is sampled from the training data, *X*<sub>train</sub>which consists
+of solely nominal images of healthy X-rays. In iteration *i* of training, a data
+sample x<sub>i</sub> ∈ XN is paired with a randomly selected data sample x<sub>j</sub> ∈ XN. The
+original FewSOME implementation relies on ImageNet pretrained weights and
+an ‘anchor’ for learning compact representations of the normal class where the
+ground truth label, *y* is equal to zero for the duration of training. This work
+extends this method to use SSL where both data samples, x<sub>i</sub> and x<sub>j</sub> are input
+into a Stochastic Data Augmentation (SDA) module. The SDA module consists
+of two sets of transforms, T<sub>norm</sub> and T<sub>anom</sub>. The set of transforms T<sub>norm</sub> are
+applied only to x<sub>i</sub> and they consist of weak, global augmentations that aim to
+generate additional X-rays whose representation are within the hyper-sphere of
+the normal RS. T<sub>norm</sub> consists of the identity function (i.e. no transformation),
+applying jitter to the image and adjusting the sharpness and brightness. The
+set
+=====
+Kellgren @ 1932 : posed methodology outperforms existing techniques by margins of up to 24% in terms of OA detection and the disease severity scores correlate with the Kellgren-Lawrence grading system at the same level as human expert performance. Code available at https://github.com/ niamhbelton/SS-FewSOME_Disease_Severity_Knee_Osteoarthritis.  Keywords: Few Shot A
+--
+Kellgren @ 2534 : enerative joint disease that affects over 250 million of the world’s population [42]. Two of the most common grading systems for OA diagnosis are the Kellgren-Lawrence (KL) system [23] and the Osteoarthritis Research Society International (OARSI) atlas criteria [2,3]. The KL system consists of five ordinal classes from grade zero to four where grad
+--
+Kellgren @ 62877 : sly, S.: A novel deep learning approach for automated grading of knee osteoarthritis severity. Multimedia Tools and Applications pp. 1–20 (2024)  23. Kellgren, J.H., Lawrence, J.: Radiological assessment of osteo-arthrosis. Annals of the rheumatic diseases 16(4), 494 (1957)  24. Kim, B., Wattenberg, M., Gilmer, J., Cai, C., Wexler, J., Viegas, F., 
+--
+KL grade @ 9150 : tead, employed an ordinal loss function to take into account the ordinal nature of KL grading system.  ---  MediAI-OA [46] has advanced beyond simple KL grade classification by automatically quantifying the degree of JSN in the medial and lateral tibiofemoral joint and detecting osteophytes in the medial distal femur, lateral distal femur, medial p
+--
+KL grade @ 9880 : They then train an image classification network, NASNet [49] to determine the presence of ostephytes. MediAI-OA also trained a NASNet to classify the KL grade.  A prior work investigated the feasibility of a continuous OA system based on Siamese networks, reporting a positive correlation between the KL grading system and the model output [28]. Howe
+--
+KL grade @ 12819 : ub>: Yes OA<sub>OARSI</sub>: Yes  KL Grade: 4 OA<sub>KL</sub>: Yes OA<sub>OARSI</sub>: Yes  Fig. 1. Examples of X-rays from the training set for each KL grade. OA<sub>KL</sub> refers to whether OA was diagnosed based on the KL scale and *OAOARSI* refers to whether OA was diagnosed based on the OARSI criteria.  $$ OA_{KL} $$  $$ OA_{OARSI} $$  recen
+--
+five @ 2679 :  the Kellgren-Lawrence (KL) system [23] and the Osteoarthritis Research Society International (OARSI) atlas criteria [2,3]. The KL system consists of five ordinal classes from grade zero to four where grade zero is healthy, grade four is severe OA and grades *≥* 2 are the cut-off for OA diagnosis [16]. The OARSI atlas criteria diagnoses OA if the s
+--
+five @ 34248 : ted. The models were trained with *K* = 10, learning rate of *1e −* 06, batch size of one, weight decay of 0.1 and the Adam optimiser [25]. The first five layers of the AlexNET [26] was used as the model backbone for Stage 1, while the larger VGG-16 [40] was implemented for later stages where more training data was available. As previously mentione
+--
+five @ 39790 : ed as *SRCKL.* The table also reports the performance of detecting cases with KL grades > 3 as AUCKLg> <sub>3</sub>. The results were averaged across five seeds and one standard deviation is reported.  $$ \% $$  $$ AUC_{KL} $$  $$ AUC_{O} $$  $$ S R C_{K L}. $$  $$ >3 $$  $$ \mathit{AUC}_{\mathit{KL}_{g>3}} $$  ### 7.1 Stage 1  Each method had 150 
+--
+pretrain @ 17996 : a sample x<sub>i</sub> ∈ XN is paired with a randomly selected data sample x<sub>j</sub> ∈ XN. The original FewSOME implementation relies on ImageNet pretrained weights and an ‘anchor’ for learning compact representations of the normal class where the ground truth label, *y* is equal to zero for the duration of training. This work extends this meth
+--
+ImageNet @ 17987 : ng, a data sample x<sub>i</sub> ∈ XN is paired with a randomly selected data sample x<sub>j</sub> ∈ XN. The original FewSOME implementation relies on ImageNet pretrained weights and an ‘anchor’ for learning compact representations of the normal class where the ground truth label, *y* is equal to zero for the duration of training. This work extends 
+--
+OAI @ 13607 : top loss. Anomalies are identified based on their distance to the normal RS.  ## 3 Materials  The baseline cohort from the Osteoarthritis Initiative (OAI) [14,30] was used for this analysis as it is the most commonly used subset in the literature. The OAI is an observational, longitudinal study of 4,796 subjects across 431,000 clinical studies with
+--
+OAI @ 13709 : line cohort from the Osteoarthritis Initiative (OAI) [14,30] was used for this analysis as it is the most commonly used subset in the literature. The OAI is an observational, longitudinal study of 4,796 subjects across 431,000 clinical studies with the goal of better understanding of prevention and treatment of knee osteoarthritis [30]. The images 
+--
+accuracy of @ 8518 : nt features. These methods were further improved by incorporating complex data pre-processing such as image enhancement [29], resulting in an average accuracy of 91% and noise-reduction with Gaussian-filters, normalising with a pixel-centring method, and implementing a balanced contrast enhancement technique [37]. The majority of existing technique
+--
+% @ 1276 : , SS- FewSOME is proposed, a self-supervised AD technique that learns the ‘normal’ representation, requiring only examples of healthy subjects and < 3% of the labels that existing methods require. In the second stage, this model is used to pseudo label a subset of unlabelled data as ‘normal’ or ‘anomalous’, followed by denoising of pseudo labels wi
+--
+% @ 1854 :  severity is then graded based on the distance to the learned centres. The proposed methodology outperforms existing techniques by margins of up to 24% in terms of OA detection and the disease severity scores correlate with the Kellgren-Lawrence grading system at the same level as human expert performance. Code available at https://github.com/ niam
+--
+% @ 3970 : ms to overcome the weaknesses of current AI systems and models for OA grading. Firstly, the high performance of existing techniques (accuracies *≥* 90%) [29,37] is a cause for concern given the inter-rater reliability between human experts can be as low as 0.51 [45], suggesting that the methods have overfit to the dataset. Secondly, several of the 
+--

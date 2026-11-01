@@ -1,0 +1,374 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{microtype}
+\usepackage{url}
+\usepackage{balance}
+\def\BibTeX{{\rm B\kern-.05em{\sc i\kern-.025em b}\kern-.08em
+    T\kern-.1667em\lower.7ex\hbox{E}\kern-.125em X}}
+\graphicspath{{figures/}}
+\newcommand{\qwk}{\ensuremath{\kappa}}
+
+\begin{document}
+
+\title{From-Scratch ResNet Ensemble for Knee Osteoarthritis Severity Grading with Label Cleaning and Self-Supervision}
+
+\author{\IEEEauthorblockN{M. Som Praneeth}
+\IEEEauthorblockA{\textit{Department of Artificial Intelligence and Engineering}\\
+\textit{Amrita Vishwa Vidyapeetham, Coimbatore}\\
+Coimbatore, India\\
+CB.SC.U4AIE24029\\
+mspb23012007@gmail.com\\
+cb.sc.u4aie24029@cb.students.amrita.edu}
+\and
+\IEEEauthorblockN{Charith Dasari}
+\IEEEauthorblockA{\textit{Department of Artificial Intelligence and Engineering}\\
+\textit{Amrita Vishwa Vidyapeetham, Coimbatore}\\
+Coimbatore, India\\
+CB.SC.U4AIE24014\\
+cb.sc.u4aie24014@cb.students.amrita.edu}
+}
+
+\maketitle
+
+\begin{abstract}
+Knee osteoarthritis is graded from radiographs on the five-level Kellgren--Lawrence (KL) scale, but the grades are subjective and the labels of public datasets are noisy. Most automatic graders fine-tune networks pretrained on ImageNet. This work asks how far a compact residual network (ResNet) can go when trained from random initialisation, with no pretrained weights and no outside data. The pipeline combines CleanLab label cleaning, which down-weights 988 of 4,911 suspect training labels to 0.3 and removes none; self-supervised rotation-prediction pretraining on the training images; a 5.31-million-parameter ResNet trained with a class-weighted focal loss and ordinal soft labels; and a four-seed ensemble with flip test-time augmentation and a per-class bias tuned on validation data only. On 4,008 test images the ensemble reaches 65.67\% accuracy, a quadratic weighted kappa of 0.813 and a macro F1 score of 0.665. On the official 1,656-image test split it reaches 65.94\% and 0.825. Of all predictions, 93.8\% lie within one grade of the reference grade, and the doubtful grade G1 remains the hardest (F1 0.31). Pretrained models report higher accuracy, yet this from-scratch ensemble comes within 0.5 points of an ImageNet-pretrained EfficientNetB5 baseline, although the evaluation protocols differ.
+\end{abstract}
+
+\begin{IEEEkeywords}
+knee osteoarthritis, Kellgren--Lawrence grading, residual network, label noise, self-supervised learning, focal loss, ensemble learning, medical image classification
+\end{IEEEkeywords}
+
+\section{Introduction}\label{sec:intro}
+Osteoarthritis (OA) is the most common form of arthritis in adults. An estimated 595 million people had OA worldwide in 2020, and the knee was the most common site \cite{GBD2023}. Knee OA is assessed on plain radiographs with the Kellgren--Lawrence (KL) scale \cite{Kellgren1957}, which assigns one of five grades, from G0 (no radiographic OA) to G4 (severe OA), according to osteophytes, joint-space narrowing, sclerosis and bone deformity \cite{Kohn2016}. The scale is subjective: in a multi-reader reliability study, inter-observer agreement for KL grading on extended-view radiographs was a weighted $\kappa$ of only 0.56 \cite{Gossec2008}.
+
+Deep convolutional neural networks (CNNs) have been applied to automatic KL grading since 2016 \cite{Antony2016,Tiulpin2018}. A widely used public benchmark was released by Chen~\textit{et al.}\ \cite{Chen2019,Chen2018Data}, and most recent systems fine-tune networks pretrained on ImageNet or on image--text pairs \cite{Chen2019,Pi2023,Jeong2025,Momenpour2025}. Pretraining can help \cite{Pi2023}, but it ties a system to weights learned on natural images, and the benchmark labels are far from clean: relabelling with CleanLab changed 666 of 5,778 training labels in one study \cite{Momenpour2025}. The doubtful grade G1 is consistently the hardest to predict \cite{Pi2023}. It is less clear how far a lean network trained only on the project's own radiographs can go when label noise and class imbalance are handled explicitly. The only public from-scratch baseline we found reports balanced accuracy and agreement but no accuracy \cite{Afzall003}.
+
+This paper studies that question with a from-scratch ResNet ensemble (Fig.~\ref{fig:pipeline}). The contributions are:
+\begin{enumerate}
+\item A complete from-scratch pipeline for five-grade KL classification: label cleaning by down-weighting rather than removal, rotation-prediction pretraining on the training images, a 5.31~M-parameter four-stage ResNet, and a class-weighted focal loss with ordinal soft labels.
+\item A validation-only protocol for model selection: a $\kappa$-weighted four-seed ensemble with flip test-time augmentation and a per-class bias tuned on validation data, scored once on 4,008 test images and on the official 1,656-image split.
+\item A controlled comparison of three architectures (12 models) under one recipe, together with an analysis of seed variance, the effect of bias tuning, and the error structure.
+\item A comparison with published work that states where protocols and metrics differ.
+\end{enumerate}
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=\textwidth]{fig_pipeline.pdf}
+\caption{End-to-end pipeline. Label cleaning and rotation pretraining prepare sample weights and initial weights for four ResNet seeds; the ensemble applies flip test-time augmentation (TTA), $\kappa$-weighted averaging and a validation-tuned class bias $\mathbf{b}$. Roman numerals refer to subsections of Section~\ref{sec:method}.}
+\label{fig:pipeline}
+\end{figure*}
+
+\section{Related Work}
+\subsection{Pretrained deep models for KL grading}
+Antony~\textit{et al.}\ \cite{Antony2016} regressed KL grades with CNNs, and Tiulpin~\textit{et al.}\ \cite{Tiulpin2018} used a Siamese CNN that reached a quadratic weighted $\kappa$ of 0.83 and 66.71\% accuracy on 3,000 subjects of the Osteoarthritis Initiative (OAI). Chen~\textit{et al.}\ \cite{Chen2019} located the knee with a YOLOv2 detector, fine-tuned popular CNNs (ResNet, VGG, DenseNet and Inception variants) with an ordinal loss, and reached 69.7\% accuracy (VGG-19) and a mean absolute error (MAE) of 0.344 on the OAI baseline images; the dataset they released \cite{Chen2018Data} is the one used here. Yong~\textit{et al.}\ \cite{Yong2022} added an ordinal regression module (ORM) to a DenseNet-161, which later studies report at 70.2\% accuracy \cite{Pi2023,Jeong2025}. Jain~\textit{et al.}\ \cite{Jain2024} proposed OsteoHRNet, a high-resolution network with attention, at 71.74\% accuracy and 0.311 MAE. Pi~\textit{et al.}\ \cite{Pi2023} ensembled six ImageNet-pretrained CNNs and reached 76.93\% accuracy and an F1 score of 0.7665 with five-fold cross-validation on the 6,604 training and validation images and a held-out test set; they also report that pretrained weights predicted KL grades better than random initialisation. Jeong and Lee \cite{Jeong2025} fine-tuned a pretrained CLIP ViT-B/16 with symmetry and consistency losses (71.86\% accuracy). Momenpour and Abu~Mallouh \cite{Momenpour2025} transferred ImageNet weights to an EfficientNetB5, reaching 66.36\% accuracy and a macro F1 of 60.23\% with the original labels; after CleanLab relabelling and outlier removal the accuracy was 82.07\%, but against relabelled test labels. On the original test labels the difference was not significant (McNemar $p=0.076$).
+
+\subsection{Training from scratch}
+We found one public from-scratch system \cite{Afzall003}: an average of two small VGG-style CNNs trained without pretrained weights (a base architecture with 1,175,845 parameters and a 1.5$\times$ wider variant of about 2.6~M), with a prior adjustment and a reported balanced accuracy of 0.644 and quadratic $\kappa$ of 0.753 on the official test split, but no accuracy.
+
+\subsection{Label noise and self-supervision}
+Confident learning estimates which labels are likely wrong from out-of-fold predicted probabilities \cite{Northcutt2021}; we use its CleanLab implementation. Predicting the rotation applied to an image is a label-free pretext task that yields useful initial weights \cite{Gidaris2018}; we apply it to the training radiographs only.
+
+\section{Dataset and Preprocessing}
+\subsection{Data}
+We used the Knee Osteoarthritis Severity Grading Dataset \cite{Chen2018Data}, which is derived from the OAI baseline cohort, through its Kaggle copy (``Knee Osteoarthritis Dataset with Severity'', user \texttt{shashwatwork}). It has four folders, \texttt{train} (5,778 images), \texttt{val} (826), \texttt{test} (1,656) and \texttt{auto\_test} (1,526), in five KL-grade subfolders, 9,786 images in total. The \texttt{train} folder was split 85/15, stratified by grade (random state 42), into 4,911 training and 867 validation images. The \texttt{val}, \texttt{test} and \texttt{auto\_test} folders form a test set of 4,008 images that was never used for training, model selection or tuning. Results are also reported on the 1,656-image \texttt{test} folder alone, the official split. Table~\ref{tab:data} gives the class counts; the minority grade G4 has only 3\% of the images.
+
+\begin{table}[!t]
+\caption{Class counts, share of training images, and loss weights $\alpha_c$.}
+\label{tab:data}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{llrrrr}
+\toprule
+Grade & Name & Train & All test & Official & $\alpha_c$ \\
+\midrule
+G0 & Healthy  & 1,943 (39.6\%) & 1,571 & 639 & 0.51 \\
+G1 & Doubtful &   889 (18.1\%) &   724 & 296 & 1.11 \\
+G2 & Minimal  & 1,289 (26.2\%) & 1,062 & 447 & 0.76 \\
+G3 & Moderate &   643 (13.1\%) &   529 & 223 & 1.53 \\
+G4 & Severe   &   147 (3.0\%)  &   122 &  51 & 6.68 \\
+\midrule
+\multicolumn{2}{l}{Total} & 4,911 & 4,008 & 1,656 & \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Preprocessing and augmentation}
+Each image was converted to grayscale, resized to $224\times224$ pixels (bilinear) and stored as 8-bit integers. Pixel values were scaled to $[0,1]$, augmented, normalised as $(x-0.5)/0.5\in[-1,1]$ and replicated over three channels. Augmentation ran on the GPU in $[0,1]$ space, before normalisation: rotation $\pm15^{\circ}$, translation $\pm10\%$, zoom 0.85--1.15, horizontal flip ($p=0.5$), gamma 0.74--1.35, brightness and contrast $\pm20\%$, Gaussian noise with a standard deviation up to 0.03, and one random-erasing box ($p=0.25$, side 10--30\% of the image, filled with the image mean). Validation and test images were not augmented.
+
+\section{Methodology}\label{sec:method}
+\subsection{Label cleaning with CleanLab}
+KL labels are noisy, especially between neighbouring grades. We trained the ResNet of Section~\ref{sec:resnet} from random initialisation in a stratified five-fold scheme (35 epochs per fold) and obtained out-of-fold class probabilities for all 4,911 training images. The checkpoint of each fold was the epoch with the best quadratic $\kappa$ on the held-out fold. CleanLab's \texttt{find\_label\_issues} \cite{Northcutt2021}, ranked by self-confidence, flagged 1,331 images (27.1\%). To avoid stripping the minority grades, flagged images were kept in rank order up to a per-class cap of $\lfloor f_c n_c\rfloor$ with $f_c=0.30$ for grades with at least 500 images and $f_c=0.10$ for G4, which left 988 images (20.1\%). No image was removed; each retained flag only changes the sample weight,
+\begin{equation}
+w_i=\begin{cases}0.3, & i \text{ flagged and retained},\\ 1, & \text{otherwise.}\end{cases}
+\label{eq:sw}
+\end{equation}
+
+\subsection{Rotation-prediction pretraining}
+Each training image was rotated by $r\cdot 90^{\circ}$ with $r\in\{0,1,2,3\}$ drawn uniformly, and the pooled 256-dimensional feature $\mathbf{h}(\cdot)$ of the ResNet was passed to a linear layer $W_r$ that predicts $r$:
+\begin{equation}
+\mathcal{L}_{\mathrm{rot}}=-\frac{1}{B}\sum_{i=1}^{B}\log\mathrm{softmax}\!\big(W_r\,\mathbf{h}(\mathrm{rot}_{r_i}(x_i))\big)_{r_i}.
+\label{eq:rot}
+\end{equation}
+Training used 15 epochs, batch size 64, AdamW and a cosine schedule, on the 4,911 training images without labels or augmentation. Rotation accuracy rose from 79.8\% to 99.96\% and the loss fell from 0.4995 to 0.0020. All weights except the classifier head initialised the fine-tuned networks.
+
+\subsection{ResNet architecture}\label{sec:resnet}
+The network (Fig.~\ref{fig:arch}, Table~\ref{tab:params}) has an entry block (a $3\times3$ convolution with 64 channels, batch normalisation (BN) \cite{Ioffe2015}, a rectified linear unit (ReLU) and $2\times2$ max pooling) followed by four stages of residual blocks \cite{He2016} with 64, 128, 256 and 256 channels, a global average pooling (GAP) layer and a small classifier. Stages 2--4 start with a stride-2 $3\times3$ convolution--BN--ReLU that halves the resolution (overall stride 16, final map $14\times14\times256$). Each residual block applies two $3\times3$ convolutions and adds the input before the last ReLU,
+\begin{equation}
+\mathbf{y}=\mathrm{ReLU}\big(\mathrm{BN}(\mathrm{Conv}(\mathrm{ReLU}(\mathrm{BN}(\mathrm{Conv}(\mathbf{x})))))+\mathbf{x}\big).
+\label{eq:res}
+\end{equation}
+Stages 1--3 have two blocks and stage 4 has one. The head is Linear(256, 256) without bias, BN, ReLU, dropout 0.4 and Linear(256, 5). Convolution and linear weights use Kaiming-normal initialisation \cite{He2015}. The model has 5,309,765 parameters. The comparison models of Section~\ref{sec:arch} are a four-block network with alternating $3\times3$ and $5\times5$ kernels (MixedKernelNet, 1.24~M parameters) and a three-block DenseNet \cite{Huang2017} with growth rate 16 (225,381 parameters).
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=\textwidth]{fig_architecture.pdf}
+\caption{ResNet architecture. Tensor shapes and parameter counts are listed under each block (par.\ = parameters); the residual block (top left of the lower row) and the down-sampling and head layers are shown below.}
+\label{fig:arch}
+\end{figure*}
+
+\begin{table}[!t]
+\caption{Parameters of the ResNet by component.}
+\label{tab:params}
+\centering
+\footnotesize
+\begin{tabular}{llrr}
+\toprule
+Component & Output & Parameters & Share \\
+\midrule
+Entry   & $112\times112\times64$  & 1,856     & $<0.1\%$ \\
+Stage 1 & $112\times112\times64$  & 147,968   & 2.8\% \\
+Stage 2 & $56\times56\times128$   & 664,832   & 12.5\% \\
+Stage 3 & $28\times28\times256$   & 2,656,768 & 50.0\% \\
+Stage 4 & $14\times14\times256$   & 1,771,008 & 33.4\% \\
+Head    & 5 logits                & 67,333    & 1.3\% \\
+\midrule
+Total   &                         & 5,309,765 & 100\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Loss function}
+Let $y$ be the reference grade of an image, $\mathbf{p}$ the softmax output over the $C=5$ grades and $N_c$ the number of training images of grade $c$. Instead of one-hot targets, the label mass $\epsilon=0.15$ is spread over the other grades with weights that decay with distance from $y$ (ordinal soft labels),
+\begin{equation}
+q_k(y)=(1-\epsilon)\,\mathbf{1}[k=y]+\epsilon\,\frac{e^{-|k-y|}\,\mathbf{1}[k\neq y]}{\sum_{j\neq y}e^{-|j-y|}}.
+\label{eq:soft}
+\end{equation}
+The per-image loss is a class-weighted focal loss \cite{Lin2017} computed against these targets,
+\begin{equation}
+\ell_i=\alpha_{y_i}\,\big(1-p_{i,y_i}\big)^{\gamma}\Big(-\sum_{k=0}^{C-1}q_k(y_i)\log p_{i,k}\Big),
+\label{eq:focal}
+\end{equation}
+with $\gamma=2$ and inverse-frequency weights $\alpha_c=N/(C\,N_c)$ (Table~\ref{tab:data}), where $N$ is the number of training images. The training objective adds a small ordinal term on the expected grade $\hat g_i=\sum_k k\,p_{i,k}$,
+\begin{equation}
+\mathcal{L}=\frac{\sum_i w_i\,\ell_i}{\sum_i w_i}+\lambda_t\,\frac{1}{B}\sum_{i=1}^{B}\big(\hat g_i-y_i\big)^2,
+\label{eq:loss}
+\end{equation}
+where $w_i$ is the CleanLab weight of \eqref{eq:sw}, $t$ is the epoch and $\lambda_t=\lambda_{\max}\min(1,t/15)$ ramps up to $\lambda_{\max}=0.05$.
+
+\subsection{Optimisation}
+Networks were trained for 80 epochs with AdamW \cite{Loshchilov2019} (peak learning rate $10^{-3}$, weight decay $2\times10^{-2}$ on convolution and linear weights only), batch size 64, gradient-norm clipping at 5, and fp16 mixed precision \cite{Micikevicius2018}. The learning rate rose linearly during the first three epochs and then followed a per-step cosine decay to zero. An exponential moving average (EMA) of all floating-point tensors, including BN statistics \cite{Polyak1992},
+\begin{equation}
+\bar\theta_s=d_s\,\bar\theta_{s-1}+(1-d_s)\,\theta_s,\qquad d_s=\min\!\Big(0.998,\frac{1+s}{10+s}\Big),
+\label{eq:ema}
+\end{equation}
+was evaluated after every epoch, and the checkpoint with the best validation quadratic $\kappa$ was kept. The four ResNets used random seeds 43--46.
+
+\subsection{Ensemble and decoding}
+Each model $m$ was weighted by its best validation $\kappa_m$, and its probabilities were averaged over the image and its horizontal flip,
+\begin{equation}
+\bar{\mathbf{P}}(x)=\sum_{m}\frac{\max(\kappa_m,10^{-3})}{\sum_j\max(\kappa_j,10^{-3})}\;\frac{\mathbf{p}_m(x)+\mathbf{p}_m(x^{\mathrm{flip}})}{2}.
+\label{eq:ens}
+\end{equation}
+Models were ranked by validation $\kappa$ and the top $k\geq3$ were kept; all four were selected. The final grade adds a per-class bias $\mathbf{b}$ to the log-probabilities,
+\begin{equation}
+\hat y=\arg\max_{k}\big[\log(\bar P_k+10^{-9})+b_k\big].
+\label{eq:bias}
+\end{equation}
+The bias was found by coordinate ascent on the 867 validation images (grid $-1.5$ to $1.5$ in steps of 0.1, three passes) to maximise macro F1, which gave $\mathbf{b}=(0.2,\,0.1,\,-0.1,\,0.2,\,-1.4)$. Results without the bias (``raw'') are reported alongside the final ones.
+
+\section{Experimental Setup}
+All runs used one NVIDIA Tesla T4 GPU (14.6~GB) on Kaggle with PyTorch 2.11 \cite{Paszke2019} and scikit-learn metrics \cite{Pedregosa2011}. The whole final run (label cleaning, pretraining, four fine-tuned models, evaluation) took 2.71~h; one fold of label cleaning took 9.2--9.4~min, one pretraining epoch about 16~s, and one fine-tuned model 25.2~min. Table~\ref{tab:hyper} lists the hyperparameters.
+
+Metrics are accuracy, balanced accuracy (mean per-class recall), macro F1, MAE of the grade, accuracy within one grade, and the quadratic weighted $\kappa$ \cite{Cohen1968}, which penalises an error by the squared grade distance. Confidence intervals (CIs) are 95\% percentile intervals from 2,000 bootstrap resamples of the test images. Within the final run nothing was selected or tuned on test images: checkpoints, ensemble members and the bias used validation data only. The intervals treat images as independent, although both knees of a participant can occur in the data.
+
+\begin{table}[!t]
+\caption{Hyperparameters of the final run.}
+\label{tab:hyper}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{p{1.35in}p{1.85in}}
+\toprule
+Parameter & Value \\
+\midrule
+Input & $224\times224$ gray, 3 channels \\
+Batch size & 64 \\
+Optimiser & AdamW, learning rate $10^{-3}$, weight decay $2\times10^{-2}$ \\
+Schedule & 3-epoch warm-up, cosine to 0 \\
+Fine-tuning & 80 epochs, 4 seeds (43--46) \\
+Label-cleaning folds & 5 folds $\times$ 35 epochs \\
+Rotation pretraining & 15 epochs \\
+Focal $\gamma$; soft-label $\epsilon$ & 2.0; 0.15 \\
+Ordinal term $\lambda_{\max}$; ramp & 0.05; 15 epochs \\
+CleanLab weight; caps $f_c$ & 0.3; 0.30 (0.10 for G4) \\
+EMA decay; gradient clip & 0.998; 5.0 \\
+Dropout (head) & 0.4 \\
+Bias search & grid $\pm1.5$, step 0.1, macro F1 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Results and Discussion}
+\subsection{Architecture comparison}\label{sec:arch}
+Before the final run, three architectures were trained with four seeds each (12 models, same data, loss and schedule) and scored on the 4,008 test images (Table~\ref{tab:arch}). The ResNet had the highest validation $\kappa$ (0.811) and the highest test accuracy (65.5\%), 10.8 points above MixedKernelNet and 3.6 points above DenseNet, and it ranked first for every seed. The DenseNet is the smallest model (0.23~M parameters) and sits between the two. The 12-model ensemble (64.67\% raw) scored below the best single ResNet of that run (65.99\%), so the final system keeps only the ResNets. Selecting the four ResNets on validation $\kappa$ gave a raw ensemble of 65.64\%, and the final, separate four-ResNet run of Table~\ref{tab:arch} gave 65.82\%. Because the two runs used different CleanLab outputs (967 and 988 down-weighted images), the architecture comparison is a comparison under a common recipe rather than under identical sample weights.
+
+\begin{table}[!t]
+\caption{Architecture comparison on 4,008 test images. Single-model rows are means $\pm$ standard deviation over four seeds; ensemble rows give raw / bias-tuned results.}
+\label{tab:arch}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabular}{lccc}
+\toprule
+Model (parameters) & Val.\ $\kappa$ & Acc.\ (\%) & $\kappa$ \\
+\midrule
+MixedKernelNet (1.24 M) & $0.688{\pm}0.004$ & $54.7{\pm}1.4$ & $0.655{\pm}0.018$ \\
+DenseNet (0.23 M)       & $0.776{\pm}0.005$ & $62.0{\pm}0.5$ & $0.752{\pm}0.013$ \\
+ResNet (5.31 M)         & $0.811{\pm}0.002$ & $65.5{\pm}0.4$ & $0.817{\pm}0.004$ \\
+\midrule
+12-model ensemble        & -- & 64.67 / 64.72 & 0.787 / 0.796 \\
+4 ResNets (from the 12)  & -- & 65.64 / 63.67 & 0.819 / 0.816 \\
+4 ResNets (final run)    & -- & 65.82 / 65.67 & 0.819 / 0.813 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Per-seed results}
+The four fine-tuned ResNets of the final run differ little (Table~\ref{tab:seed}): validation $\kappa$ ranges from 0.815 to 0.823 and test accuracy from 64.87\% to 65.59\%. The raw ensemble (65.82\%) is 0.2 to 1.0 points above the single models and 0.45 points above their mean, so ensembling adds a small gain; the result does not depend on one favourable seed.
+
+\begin{table}[!t]
+\caption{Per-seed results of the final run (4,008 test images); SD = standard deviation.}
+\label{tab:seed}
+\centering
+\footnotesize
+\begin{tabular}{lccc}
+\toprule
+Seed & Best val.\ $\kappa$ & Test acc.\ (\%) & Test $\kappa$ \\
+\midrule
+1 & 0.816 & 65.54 & 0.8166 \\
+2 & 0.823 & 64.87 & 0.8147 \\
+3 & 0.815 & 65.47 & 0.8147 \\
+4 & 0.815 & 65.59 & 0.8185 \\
+\midrule
+Mean $\pm$ SD & $0.817\pm0.004$ & $65.37\pm0.34$ & $0.816\pm0.002$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Final results}
+Table~\ref{tab:final} gives the final metrics. On all 4,008 test images the final ensemble reached 65.67\% accuracy (95\% CI 64.20--67.12), a quadratic $\kappa$ of 0.813 (0.799--0.826) and a macro F1 of 0.665 (0.648--0.681). On the official 1,656-image split it reached 65.94\% (63.65--68.18) and $\kappa=0.825$ (0.806--0.844). Of all 4,008 predictions, 2,632 were exact, 1,126 were one grade off and 250 were two or more grades off, so 93.76\% were within one grade (94.63\% on the official split); the MAE was 0.408 grades.
+
+\begin{table}[!t]
+\caption{Test results of the final ensemble. All = 4,008 images, official = 1,656 images; final = with the validation-tuned bias, raw = without it; $\le1$ = accuracy within one grade.}
+\label{tab:final}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{lccccc}
+\toprule
+Set, decoding & Acc.\ (\%) & Bal.\ acc. & Macro F1 & $\kappa$ & $\le1$ (\%) \\
+\midrule
+All, final      & 65.67 & 0.661 & 0.665 & 0.813 & 93.76 \\
+All, raw        & 65.82 & 0.684 & 0.672 & 0.819 & 94.51 \\
+Official, final & 65.94 & 0.657 & 0.661 & 0.825 & 94.63 \\
+Official, raw   & 66.61 & 0.689 & 0.677 & 0.833 & 95.35 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=\textwidth]{fig_confusion.pdf}
+\caption{Confusion matrices on the 4,008 test images (rows: reference grade; columns: predicted grade; counts and row percentages) for (a) the raw and (b) the final bias-tuned ensemble.}
+\label{fig:cm}
+\end{figure*}
+
+\subsection{Per-class behaviour and error analysis}
+Fig.~\ref{fig:cm} shows the confusion matrices and Fig.~\ref{fig:f1} the per-class F1 scores of the final ensemble. Moderate and severe knees are recognised reliably (F1 0.81 for G3 and 0.84 for G4; recall 86.0\% and 79.5\%). G0 reaches F1 0.77 (recall 83.6\%). The weak grades are the early ones: G2 has F1 0.59 (recall 52.0\%) and G1 only 0.31 (precision 31.8\%, recall 29.6\%). Of the 724 G1 images, 361 (49.9\%) were predicted as G0 and 139 (19.2\%) as G2; of the 674 images predicted as G1, only 214 were truly G1 because 256 were G2 and 190 were G0. G1 is defined by doubtful joint-space narrowing and a possible osteophyte \cite{Kohn2016}, so it lies between healthy and minimal disease by construction, and the dataset labels carry the inter-reader disagreement noted in Section~\ref{sec:intro}. Errors are mostly local: 218 of the 242 two-grade errors are between G0 and G2.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{fig_f1.pdf}
+\caption{Per-class F1 score of the raw and final ensembles on the 4,008 test images.}
+\label{fig:f1}
+\end{figure}
+
+\subsection{Effect of the bias and run-to-run variation}\label{sec:bias}
+On the test images the validation-tuned bias did not improve the headline metrics: accuracy fell by 0.15 points (65.82\% to 65.67\%), macro F1 from 0.672 to 0.665 and $\kappa$ from 0.819 to 0.813, with overlapping confidence intervals. It moved errors between classes. Recall of G0 rose from 78.2\% to 83.6\%, whereas recall of G4 fell from 91.0\% to 79.5\% (the bias of $-1.4$ on G4 sends 25 of 122 severe knees to G3) while G4 precision rose from 0.76 to 0.89. G4 has only about 26 validation images (3\% of 867), so a bias fitted on them is noisy. The other four-ResNet ensemble in Table~\ref{tab:arch} shows the same instability: its bias $\mathbf{b}=(-0.1,0,0.1,0.9,0)$ lowered accuracy from 65.64\% to 63.67\%. The raw ensembles of the two runs differ by 0.18 points. We therefore treat the bias as a protocol choice that is reported with and without, not as an improvement.
+
+\subsection{Training dynamics}
+Fig.~\ref{fig:curves} shows the four fine-tuning runs. Validation $\kappa$ of the EMA weights rises to about 0.75 by epoch 20, passes 0.80 between epochs 38 and 45, and stays within 0.805--0.822 from epoch 60 to epoch 80 for all seeds. The training loss ends near 0.28 and the validation loss near 0.80--0.82. The two values are not comparable, because the training loss is the weighted focal objective with soft labels of \eqref{eq:loss} and the validation loss is plain cross-entropy; they show that the validation loss flattens while the training loss still falls.
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=\textwidth]{fig_training_curves.pdf}
+\caption{Fine-tuning of the four ResNet seeds. (a) Training objective (solid) and validation cross-entropy (dashed); the two are not directly comparable. (b) Validation quadratic $\kappa$ of the EMA weights.}
+\label{fig:curves}
+\end{figure*}
+
+\section{Comparison with Published Work}
+Table~\ref{tab:pub} and Fig.~\ref{fig:pub} compare the final ensemble with published systems evaluated on the same dataset, using the numbers reported by the authors. Our figures for the official 1,656-image split are used. The pretrained systems reach 66.4--76.9\% accuracy, against 65.94\% here, a gap of 0.4 to 11.0 points. The closest pretrained baseline, an ImageNet-pretrained EfficientNetB5 trained on the original labels \cite{Momenpour2025}, scored 66.36\% accuracy and a macro F1 of 0.602; the from-scratch ensemble is 0.42 points lower in accuracy and higher in macro F1 (0.661). Against the only from-scratch baseline \cite{Afzall003}, balanced accuracy is 0.657 versus 0.644 and quadratic $\kappa$ is 0.825 versus 0.753. The MAE of 0.396 on the official split is higher than the 0.344 and 0.311 reported in \cite{Chen2019} and \cite{Jain2024}.
+
+These comparisons need care. Protocols differ: Pi~\textit{et al.}\ use five-fold cross-validation on the training and validation images in addition to the official test set, others report one split, and we report both the official split and a larger test set. Label handling and metrics also differ. The 82.07\% of \cite{Momenpour2025} is measured against relabelled test labels and is therefore not comparable. Pretraining is the main difference between the compared systems, and no experiment here isolates it: a pretrained ResNet trained with the present recipe was not run.
+
+\begin{table}[!t]
+\caption{Comparison with published work on the same dataset (accuracy in \%; numbers as reported by the authors; protocols differ).}
+\label{tab:pub}
+\centering
+\scriptsize
+\setlength{\tabcolsep}{2pt}
+\begin{tabular}{p{0.66in}p{0.86in}p{0.46in}p{0.28in}>{\raggedright\arraybackslash}p{0.88in}}
+\toprule
+Work & Model & Init. & Acc. & Other \\
+\midrule
+Chen \cite{Chen2019}           & VGG-19, ordinal loss & fine-tuned & 69.7 & MAE 0.344 \\
+Yong \cite{Yong2022}           & DenseNet-161, ORM    & n.v.$^{\mathrm{a}}$ & 70.2 & -- \\
+Pi \cite{Pi2023}               & 6-CNN ensemble       & ImageNet   & 76.9 & F1 0.767 \\
+Jain \cite{Jain2024}           & OsteoHRNet           & n.v.$^{\mathrm{a}}$ & 71.7 & MAE 0.311 \\
+Jeong \cite{Jeong2025}         & CLIP-KOA, ViT-B/16   & CLIP       & 71.9 & F1 0.709 \\
+Momenpour \cite{Momenpour2025} & EfficientNetB5       & ImageNet   & 66.4 & macro F1 0.602 \\
+afzall003 \cite{Afzall003}     & 2 small CNNs         & none       & n.r.$^{\mathrm{b}}$ & bal.\ acc.\ 0.644, $\kappa$ 0.753 \\
+\textbf{This work}             & 4 ResNets, 5.31 M    & none       & 65.9 & bal.\ acc.\ 0.657, F1 0.661, $\kappa$ 0.825, MAE 0.396 \\
+\bottomrule
+\multicolumn{5}{p{3.2in}}{$^{\mathrm{a}}$ n.v.: pretraining not verified from the primary text. $^{\mathrm{b}}$ n.r.: not reported.}
+\end{tabular}
+\end{table}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{fig_published.pdf}
+\caption{Reported test accuracy of published systems and of this work on the official 1,656-image split. Protocols and label handling differ between studies.}
+\label{fig:pub}
+\end{figure}
+
+\section{Limitations and Future Work}
+The study has several limits. (i) It uses one dataset, derived from one cohort, and has no external validation. (ii) The labels are noisy; CleanLab down-weights suspect labels but cannot correct them, and its fold models were selected on the fold they predict. (iii) The training and validation split is by image, not by participant, and both knees of one participant can occur in the dataset, so validation-based selection may be optimistic; the provenance of the \texttt{auto\_test} folder and any participant overlap between folders were not examined. (iv) The bias was tuned on 867 images and proved unstable (Section~\ref{sec:bias}). (v) The pipeline went through five versions that were compared on the same 4,008 test images; within each version nothing was selected on test data, but the design iterations were informed by these comparisons, so the reported test results may be mildly optimistic. The earlier version (v4) reached 55.31\% accuracy and $\kappa=0.681$ on these images; the gain results from several simultaneous changes (a deeper network, EMA, soft labels, stronger regularisation and a longer schedule), and no ablation isolates label cleaning, pretraining or the ordinal terms. (vi) Probability calibration was not assessed. (vii) The comparison with published work does not control for protocol or pretraining. This is a research prototype and not a medical device.
+
+Future work includes ablations of each component, participant-level splits, evaluation on other KL-labelled datasets, a pretrained ResNet trained with the same recipe, regularised or cross-validated bias selection, and calibrated uncertainty for borderline grades.
+
+\section{Conclusion}
+A four-seed ensemble of compact ResNets trained from random initialisation, with CleanLab down-weighting, rotation pretraining, a class-weighted focal loss with ordinal soft labels and weight averaging, reached 65.67\% accuracy and a quadratic $\kappa$ of 0.813 on 4,008 test images, and 65.94\% and 0.825 on the official 1,656-image split, with 93.8\% of predictions within one grade. The ResNet outperformed a mixed-kernel network and a DenseNet by 10.8 and 3.6 points of accuracy under the same recipe. The weak point is the doubtful grade G1 (F1 0.31), where labels are ambiguous by definition. Pretrained systems report higher accuracy, but a from-scratch pipeline with explicit handling of label noise comes within 0.5 points of an ImageNet-pretrained EfficientNetB5 baseline under different protocols. Within each run, selection used validation data only.
+
+\balance
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}

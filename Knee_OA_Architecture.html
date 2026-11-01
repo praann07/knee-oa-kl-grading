@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Knee OA Classifier - Architecture</title>
+<style>
+:root{
+  --bg:#f6f7fb; --card:#ffffff; --ink:#1b2430; --mute:#5b6675; --line:#c9d1dc;
+  --conv:#3b82f6; --bn:#14b8a6; --relu:#f59e0b; --pool:#8b5cf6; --add:#ef4444; --cat:#ec4899; --fc:#0ea5e9; --gap:#64748b;
+  --g0:#16a34a; --g1:#65a30d; --g2:#eab308; --g3:#f97316; --g4:#dc2626;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;line-height:1.35}
+#sheet{width:1400px;margin:0 auto;padding:28px 32px 36px;background:var(--bg)}
+h1{font-size:28px;margin:0 0 4px}
+.sub{color:var(--mute);margin:0 0 18px;font-size:15px}
+.toolbar{display:flex;gap:10px;justify-content:center;margin:14px auto 0;width:1400px}
+.toolbar button{font:600 14px "Segoe UI",system-ui,sans-serif;padding:9px 16px;border-radius:8px;border:1px solid #1d4ed8;background:#2563eb;color:#fff;cursor:pointer}
+.toolbar button.alt{background:#fff;color:#1d4ed8}
+.legend{display:flex;flex-wrap:wrap;gap:8px 16px;margin:0 0 18px;font-size:13px;color:var(--mute)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.sw{width:14px;height:14px;border-radius:4px;display:inline-block}
+.stage{margin:0 0 6px}
+.stage-title{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);margin:0 0 8px}
+.arrow{display:flex;flex-direction:column;align-items:center;margin:2px 0;color:var(--mute);font-size:12px}
+.arrow:before{content:"";width:2px;height:16px;background:var(--line)}
+.arrow:after{content:"";border:6px solid transparent;border-top:9px solid var(--line);border-bottom:0}
+.arrow b{margin:2px 0;font-weight:600;color:var(--ink);background:#e9eef6;padding:2px 10px;border-radius:99px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.row{display:flex;gap:16px}
+.center{display:flex;justify-content:center}
+.pill{display:inline-block;padding:5px 10px;border-radius:7px;color:#fff;font-weight:600;font-size:13px}
+.input-card{width:760px;text-align:center}
+.input-card .t{font-size:17px;font-weight:700}
+.input-card .d{font-size:13px;color:var(--mute);margin-top:4px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:8px}
+.branches{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.branch{border-top:5px solid var(--conv)}
+.branch.res{border-top-color:var(--add)} .branch.den{border-top-color:var(--cat)}
+.branch h3{margin:0;font-size:17px}
+.branch .meta{font-size:12.5px;color:var(--mute);margin:2px 0 10px}
+.blk{border-radius:9px;padding:7px 10px;margin:0 0 6px;background:#f1f5fb;border:1px solid #dbe4f0;font-size:13px}
+.blk .n{font-weight:700}
+.blk .shape{float:right;color:var(--mute);font-family:Consolas,"Courier New",monospace;font-size:12px}
+.mini{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px;clear:both}
+.mini i{font-style:normal;color:#fff;font-weight:600;font-size:11.5px;padding:2px 7px;border-radius:5px}
+.conv{background:var(--conv)} .bn{background:var(--bn)} .relu{background:var(--relu)} .pool{background:var(--pool)}
+.add{background:var(--add)} .cat{background:var(--cat)} .fc{background:var(--fc)} .gap{background:var(--gap)}
+.resblock{border:2px dashed var(--add);border-radius:9px;padding:6px 8px;margin:6px 0 2px;background:#fff7f7;font-size:12px}
+.denseblock{border:2px dashed var(--cat);border-radius:9px;padding:6px 8px;margin:6px 0 2px;background:#fff7fb;font-size:12px}
+.head .t{font-weight:700;font-size:16px}
+.heads{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;margin-top:8px}
+.heads .box{padding:7px 12px;border-radius:8px;color:#fff;font-weight:600;font-size:13px}
+.sep{color:var(--mute);font-weight:700}
+.ens{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.ens .card h4{margin:0 0 4px;font-size:15px}
+.ens .card p{margin:0;font-size:13px;color:var(--mute)}
+.grades{display:flex;gap:10px;justify-content:center}
+.grade{width:150px;border-radius:12px;color:#fff;text-align:center;padding:12px 6px}
+.grade b{display:block;font-size:22px}
+.grade span{font-size:13px;opacity:.95}
+.side{display:flex;justify-content:center;margin-top:10px}
+.camcard{width:760px;display:flex;gap:14px;align-items:center}
+.camimg{width:84px;height:84px;border-radius:10px;flex:none;background:
+  radial-gradient(circle at 55% 62%,rgba(239,68,68,.95) 0,rgba(250,204,21,.85) 22%,rgba(34,197,94,.55) 40%,rgba(59,130,246,.35) 58%,transparent 72%),
+  linear-gradient(135deg,#3a3f47,#8a929c 55%,#2c3037)}
+.recipe{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.recipe span{background:#fff;border:1px solid var(--line);border-radius:99px;padding:6px 12px;font-size:13px}
+.foot{margin-top:14px;text-align:center;font-size:12px;color:var(--mute)}
+@media print{.toolbar{display:none} body{background:#fff}}
+</style>
+</head>
+<body>
+<div class="toolbar" id="toolbar">
+  <button id="dl">Download as PNG</button>
+  <button class="alt" onclick="window.print()">Print / Save as PDF</button>
+</div>
+
+<div id="sheet">
+  <h1>Knee Osteoarthritis KL-Grade Classifier</h1>
+  <p class="sub">From-scratch CNN ensemble &middot; no pretrained weights &middot; one knee X-ray in, one Kellgren-Lawrence grade (0&ndash;4) out &middot; 22AIE304 Deep Learning</p>
+
+  <div class="legend">
+    <span><i class="sw conv"></i>Convolution</span><span><i class="sw bn"></i>Batch norm</span><span><i class="sw relu"></i>ReLU</span>
+    <span><i class="sw pool"></i>Pooling</span><span><i class="sw add"></i>Residual add (+)</span><span><i class="sw cat"></i>Concatenate</span>
+    <span><i class="sw gap"></i>Global avg pool</span><span><i class="sw fc"></i>Linear / classifier</span>
+  </div>
+
+  <!-- 1 INPUT -->
+  <div class="stage">
+    <div class="stage-title">1 &middot; Input &amp; preprocessing</div>
+    <div class="center"><div class="card input-card">
+      <div class="t">Knee X-ray (any size)</div>
+      <div class="d">Grayscale &rarr; resize <b>224&times;224</b> &rarr; normalise (pixel/255 &minus; 0.5)/0.5 &rarr; copy to 3 channels</div>
+      <div class="chips"><span class="pill" style="background:#334155">Tensor 3 &times; 224 &times; 224</span><span class="pill" style="background:#475569">each model sees the image AND its left-right mirror</span></div>
+    </div></div>
+  </div>
+  <div class="arrow"><b>same tensor goes to every selected network</b></div>
+
+  <!-- 2 BRANCHES -->
+  <div class="stage">
+    <div class="stage-title">2 &middot; Feature extractors &mdash; three CNN families &times; 4 seeds = 12 trained, best ones kept by validation kappa</div>
+    <div class="branches">
+
+      <div class="card branch">
+        <h3>MixedKernelNet</h3>
+        <div class="meta">alternating 3&times;3 / 5&times;5 kernels &middot; ~1.24 M parameters</div>
+        <div class="blk"><span class="shape">64&times;112&times;112</span><span class="n">Block 1</span> &middot; 3&times;3
+          <div class="mini"><i class="conv">Conv 3&times;3, 64</i><i class="bn">BN</i><i class="relu">ReLU</i><i class="pool">MaxPool 2</i></div></div>
+        <div class="blk"><span class="shape">128&times;56&times;56</span><span class="n">Block 2</span> &middot; 5&times;5
+          <div class="mini"><i class="conv">Conv 5&times;5, 128</i><i class="bn">BN</i><i class="relu">ReLU</i><i class="pool">MaxPool 2</i></div></div>
+        <div class="blk"><span class="shape">128&times;28&times;28</span><span class="n">Block 3</span> &middot; 3&times;3
+          <div class="mini"><i class="conv">Conv 3&times;3, 128</i><i class="bn">BN</i><i class="relu">ReLU</i><i class="pool">MaxPool 2</i></div></div>
+        <div class="blk"><span class="shape">256&times;14&times;14</span><span class="n">Block 4</span> &middot; 5&times;5
+          <div class="mini"><i class="conv">Conv 5&times;5, 256</i><i class="bn">BN</i><i class="relu">ReLU</i><i class="pool">MaxPool 2</i></div></div>
+        <div class="blk"><span class="shape">256</span><span class="n">Global average pooling</span><div class="mini"><i class="gap">GAP &rarr; feature vector 256</i></div></div>
+      </div>
+
+      <div class="card branch res">
+        <h3>ResNet <span style="font-weight:500;color:var(--mute);font-size:13px">(best single model)</span></h3>
+        <div class="meta">4 stages with shortcut connections &middot; ~5.3 M parameters &middot; total stride 16</div>
+        <div class="blk"><span class="shape">64&times;112&times;112</span><span class="n">Entry</span>
+          <div class="mini"><i class="conv">Conv 3&times;3, 64</i><i class="bn">BN</i><i class="relu">ReLU</i><i class="pool">MaxPool 2</i></div></div>
+        <div class="blk"><span class="shape">64&times;112&times;112</span><span class="n">Stage 1</span> &middot; 2 &times; ResBlock(64)</div>
+        <div class="blk"><span class="shape">128&times;56&times;56</span><span class="n">Stage 2</span> &middot; stride-2 conv + 2 &times; ResBlock(128)</div>
+        <div class="blk"><span class="shape">256&times;28&times;28</span><span class="n">Stage 3</span> &middot; stride-2 conv + 2 &times; ResBlock(256)</div>
+        <div class="blk"><span class="shape">256&times;14&times;14</span><span class="n">Stage 4</span> &middot; stride-2 conv + 1 &times; ResBlock(256)</div>
+        <div class="resblock"><b>ResBlock</b> (add, then activate):
+          <div class="mini"><i class="conv">Conv 3&times;3</i><i class="bn">BN</i><i class="relu">ReLU</i><i class="conv">Conv 3&times;3</i><i class="bn">BN</i><i class="add">+ input x</i><i class="relu">ReLU</i></div></div>
+        <div class="blk" style="margin-top:6px"><span class="shape">256</span><span class="n">Global average pooling</span><div class="mini"><i class="gap">GAP &rarr; feature vector 256</i></div></div>
+      </div>
+
+      <div class="card branch den">
+        <h3>DenseNet</h3>
+        <div class="meta">feature reuse by concatenation &middot; growth 16 &middot; ~0.23 M parameters</div>
+        <div class="blk"><span class="shape">32&times;112&times;112</span><span class="n">Entry</span>
+          <div class="mini"><i class="conv">Conv 3&times;3, 32</i><i class="bn">BN</i><i class="relu">ReLU</i><i class="pool">MaxPool 2</i></div></div>
+        <div class="blk"><span class="shape">64&times;56&times;56</span><span class="n">Dense block 1</span> (32 &rarr; 80 ch) + transition</div>
+        <div class="blk"><span class="shape">128&times;28&times;28</span><span class="n">Dense block 2</span> (64 &rarr; 112 ch) + transition</div>
+        <div class="blk"><span class="shape">192&times;14&times;14</span><span class="n">Dense block 3</span> (128 &rarr; 176 ch) + transition</div>
+        <div class="denseblock"><b>Dense block</b> = 3 layers, each adds 16 channels:
+          <div class="mini"><i class="bn">BN</i><i class="relu">ReLU</i><i class="conv">Conv 3&times;3, 16</i><i class="cat">concat with input</i></div>
+          <b>Transition</b>:
+          <div class="mini"><i class="bn">BN</i><i class="relu">ReLU</i><i class="conv">Conv 1&times;1</i><i class="pool">AvgPool 2</i></div></div>
+        <div class="blk" style="margin-top:6px"><span class="shape">192</span><span class="n">BN + ReLU + Global average pooling</span><div class="mini"><i class="gap">GAP &rarr; feature vector 192</i></div></div>
+      </div>
+
+    </div>
+  </div>
+  <div class="arrow"><b>feature vector (256 or 192 numbers) per network</b></div>
+
+  <!-- 3 HEAD -->
+  <div class="stage">
+    <div class="stage-title">3 &middot; Classifier head (same for every network)</div>
+    <div class="card head">
+      <div class="heads">
+        <span class="box fc">Linear &rarr; 256 (no bias)</span><span class="sep">&rarr;</span>
+        <span class="box bn">BatchNorm1d</span><span class="sep">&rarr;</span>
+        <span class="box relu">ReLU</span><span class="sep">&rarr;</span>
+        <span class="box" style="background:#94a3b8">Dropout 0.4</span><span class="sep">&rarr;</span>
+        <span class="box fc">Linear &rarr; 5</span><span class="sep">&rarr;</span>
+        <span class="box" style="background:#0f766e">Softmax &rarr; P(G0 &hellip; G4)</span>
+      </div>
+    </div>
+  </div>
+  <div class="arrow"><b>5 probabilities from each network</b></div>
+
+  <!-- 4 ENSEMBLE -->
+  <div class="stage">
+    <div class="stage-title">4 &middot; Ensemble &amp; final decision</div>
+    <div class="ens">
+      <div class="card"><h4>&#9312; Flip test-time augmentation</h4><p>Every network predicts the image and its left-right mirror; the two probability vectors are averaged.</p></div>
+      <div class="card"><h4>&#9313; Weighted ensemble</h4><p>Networks ranked by validation kappa; only the best group is kept (chosen on validation, never on test). Weights &prop; validation kappa.</p></div>
+      <div class="card"><h4>&#9314; Per-class bias &rarr; arg-max</h4><p>log P + b (5 numbers tuned on validation for macro-F1), then the highest score is the grade.</p></div>
+    </div>
+  </div>
+  <div class="arrow"><b>final grade</b></div>
+
+  <!-- 5 OUTPUT -->
+  <div class="stage">
+    <div class="stage-title">5 &middot; Output &mdash; Kellgren-Lawrence grade</div>
+    <div class="grades">
+      <div class="grade" style="background:var(--g0)"><b>G0</b><span>Healthy</span></div>
+      <div class="grade" style="background:var(--g1)"><b>G1</b><span>Doubtful</span></div>
+      <div class="grade" style="background:var(--g2);color:#1b2430"><b>G2</b><span>Minimal</span></div>
+      <div class="grade" style="background:var(--g3)"><b>G3</b><span>Moderate</span></div>
+      <div class="grade" style="background:var(--g4)"><b>G4</b><span>Severe</span></div>
+    </div>
+    <div class="side"><div class="card camcard">
+      <div class="camimg" title="illustration of a Grad-CAM heat map"></div>
+      <div><b>Side output: Grad-CAM heat map</b><br><span style="color:var(--mute);font-size:13px">Gradient of the predicted grade w.r.t. the last feature map (14&times;14) shows which regions of the X-ray pushed the decision. Illustration only.</span></div>
+    </div></div>
+  </div>
+
+  <!-- TRAINING -->
+  <div class="stage" style="margin-top:18px">
+    <div class="stage-title">Training recipe (all from scratch)</div>
+    <div class="recipe">
+      <span>Focal loss (&gamma;=2) + soft ordinal labels</span><span>CleanLab: doubtful labels down-weighted to 0.3&times;</span>
+      <span>Rotation-prediction pre-training (15 epochs)</span><span>AdamW &middot; lr 1e-3 &middot; wd 0.02 &middot; warm-up + cosine &middot; 80 epochs</span>
+      <span>EMA weights (0.998)</span><span>GPU augmentation</span><span>fp16 mixed precision</span>
+    </div>
+  </div>
+  <div class="foot">Data: 9,786 images &middot; train 4,911 / validation 867 / test 4,008 (official test 1,656) &middot; research prototype, not a medical device</div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script>
+document.getElementById("dl").addEventListener("click", function () {
+  var btn = this;
+  if (typeof html2canvas === "undefined") { alert("Needs internet once to load the PNG helper. Or use Print / Save as PDF."); return; }
+  btn.textContent = "Rendering...";
+  html2canvas(document.getElementById("sheet"), { scale: 2, backgroundColor: "#f6f7fb" }).then(function (c) {
+    var a = document.createElement("a");
+    a.download = "knee_oa_model_architecture.png";
+    a.href = c.toDataURL("image/png");
+    a.click();
+    btn.textContent = "Download as PNG";
+  }).catch(function () { btn.textContent = "Download as PNG"; });
+});
+</script>
+</body>
+</html>

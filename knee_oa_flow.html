@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Knee OA KL grading: one X-ray, step by step</title>
+<style>
+  :root{
+    --teal:#0f766e; --teal-d:#0b5a54; --teal-l:#e4f1ee; --ink:#1f2933; --muted:#5b6770;
+    --line:#cfd8dc; --card:#ffffff; --bg:#f4f7f7; --amber:#b45309; --amber-l:#fdf3e3;
+    --violet:#6d3fa0; --violet-l:#f1eaf8; --blue:#1d5fa8; --blue-l:#e7f0fb;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+  header.hero{background:linear-gradient(135deg,var(--teal-d),var(--teal));color:#fff;padding:44px 20px 40px;text-align:center}
+  header.hero h1{margin:0 0 8px;font-size:clamp(26px,4vw,40px);letter-spacing:-.5px}
+  header.hero p{margin:0 auto;max-width:720px;color:#d7efeb;font-size:18px}
+  .stats{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-top:24px}
+  .stat{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.28);border-radius:12px;padding:10px 18px;min-width:130px}
+  .stat b{display:block;font-size:24px}
+  .stat span{font-size:13px;color:#cfe9e5}
+
+  main{max-width:980px;margin:0 auto;padding:30px 18px 60px}
+  .step{position:relative;display:grid;grid-template-columns:1fr 300px;gap:24px;align-items:center;background:var(--card);
+        border:1px solid var(--line);border-radius:16px;padding:22px 24px;box-shadow:0 1px 3px rgba(0,0,0,.05)}
+  .step .num{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:50%;background:var(--teal);color:#fff;font-weight:700;margin-right:10px}
+  .step h2{margin:0 0 6px;font-size:21px;display:flex;align-items:center}
+  .step p{margin:6px 0;color:var(--ink)}
+  .step .muted{color:var(--muted);font-size:14px}
+  .step.input{border:2px solid var(--teal);background:linear-gradient(180deg,#fff,var(--teal-l))}
+  .step.output{border:2px solid var(--teal);background:linear-gradient(180deg,#fff,var(--teal-l))}
+  .vis{text-align:center}
+  .vis img{width:100%;max-width:280px;border-radius:10px;border:1px solid var(--line);background:#000;display:block;margin:0 auto}
+  .vis figcaption{font-size:12.5px;color:var(--muted);margin-top:6px}
+  figure{margin:0}
+
+  .arrow{height:46px;position:relative;margin:0 auto;width:3px;background:var(--teal)}
+  .arrow::after{content:"";position:absolute;bottom:-2px;left:50%;transform:translateX(-50%);border:9px solid transparent;border-top:12px solid var(--teal);border-bottom:0}
+  .arrow span{position:absolute;left:14px;top:12px;white-space:nowrap;background:var(--bg);color:var(--teal-d);font-weight:700;font-size:13px;padding:2px 8px;border-radius:999px;border:1px solid var(--line)}
+
+  .chip{display:inline-block;background:var(--teal-l);color:var(--teal-d);border:1px solid #b6d8d3;border-radius:8px;padding:2px 9px;font:600 13px/1.6 ui-monospace,Consolas,monospace;margin:2px 4px 2px 0}
+  .chip.par{background:#f3f4f6;color:#4b5563;border-color:#d9dde1}
+  code.f{display:block;background:#f3f6f7;border:1px solid var(--line);border-radius:8px;padding:8px 12px;margin:8px 0;font:14px/1.5 ui-monospace,Consolas,monospace;overflow-x:auto}
+
+  .note{border:2px dashed #b6c4c9;border-radius:14px;background:#fbfdfd;padding:16px 20px;margin:0}
+  .note h3{margin:0 0 8px;font-size:16px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+  .tr{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+  .tr div{border-radius:10px;padding:10px 12px;font-size:14px;border:1px solid var(--line)}
+  .tr b{display:block;margin-bottom:2px}
+  .tr .a{background:var(--amber-l);border-color:#ecd2a6}
+  .tr .g{background:#e8f6f1;border-color:#b9dfd1}
+  .tr .b{background:var(--blue-l);border-color:#b9d1ee}
+  .tr .v{background:var(--violet-l);border-color:#d6c3ea}
+
+  /* residual block drawing */
+  .res{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:12px 0 4px;font-size:13px}
+  .res .bx{border:1.5px solid var(--blue);background:var(--blue-l);border-radius:8px;padding:6px 10px;text-align:center;line-height:1.25}
+  .res .io{border:1.5px solid #8a949b;background:#f3f4f6;border-radius:8px;padding:6px 12px}
+  .res .plus{border:1.5px solid var(--amber);background:var(--amber-l);border-radius:50%;width:30px;height:30px;display:inline-flex;align-items:center;justify-content:center;font-weight:700}
+  .res .ar{color:#55616a}
+  .skip{font-size:12.5px;color:var(--amber);font-weight:600}
+
+  /* feature stack strip */
+  .gap-strip{display:flex;gap:3px;margin:10px 0;flex-wrap:wrap}
+  .gap-strip i{width:9px;height:22px;background:var(--teal);opacity:.75;border-radius:2px}
+  .gap-strip i:nth-child(3n){opacity:.45}.gap-strip i:nth-child(5n){opacity:.95}
+
+  /* probability bars */
+  .bars{margin:10px 0}
+  .bar{display:grid;grid-template-columns:100px 1fr 62px;align-items:center;gap:8px;margin:5px 0;font-size:14px}
+  .bar .t{height:16px;background:#e5eaec;border-radius:8px;overflow:hidden}
+  .bar .t i{display:block;height:100%;background:var(--teal);border-radius:8px}
+  .bar.hi .t i{background:var(--amber)}
+  .bar span:last-child{text-align:right;font-variant-numeric:tabular-nums}
+  .models{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+  .models div{background:var(--blue-l);border:1px solid #b9d1ee;border-radius:10px;padding:6px 12px;font-size:13.5px}
+  .models b{color:var(--blue)}
+
+  .pred{text-align:center}
+  .pred .g{font-size:54px;font-weight:800;color:var(--teal-d);line-height:1}
+  .pred .n{font-size:22px;font-weight:700}
+  .pred .ok{display:inline-block;margin-top:8px;background:#dcf3e6;color:#17613a;border:1px solid #a9dcbd;border-radius:999px;padding:3px 12px;font-weight:600;font-size:14px}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+
+  .how{margin-top:34px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px 24px}
+  .how h2{margin:0 0 10px}
+  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+  .grid3 div{background:#f6f9f9;border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+  .grid3 b{font-size:22px;color:var(--teal-d);display:block}
+  footer{max-width:980px;margin:0 auto;padding:0 18px 40px;color:var(--muted);font-size:13.5px}
+  table{border-collapse:collapse;width:100%;font-size:14px;margin-top:8px}
+  th,td{padding:6px 10px;border-bottom:1px solid var(--line);text-align:right}
+  th:first-child,td:first-child{text-align:left}
+  th{background:var(--teal);color:#fff}
+
+  @media (max-width:760px){
+    .step{grid-template-columns:1fr}
+    .tr,.grid3{grid-template-columns:1fr}
+    .bar{grid-template-columns:78px 1fr 56px}
+  }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <h1>One knee X-ray, from pixels to a KL grade</h1>
+  <p>Follow a single image through the whole system: preprocessing, the ResNet layer by layer, the four-model ensemble and the final prediction.</p>
+  <div class="stats">
+    <div class="stat"><b>5.31 M</b><span>parameters per ResNet</span></div>
+    <div class="stat"><b>4</b><span>ResNets in the ensemble</span></div>
+    <div class="stat"><b>0</b><span>pretrained weights</span></div>
+    <div class="stat"><b>G0 – G4</b><span>Kellgren–Lawrence grades</span></div>
+  </div>
+</header>
+
+<main>
+
+  <!-- 0 INPUT -->
+  <section class="step input" id="s0">
+    <div>
+      <h2><span class="num">0</span>The input: one knee X-ray</h2>
+      <p>A single radiograph goes in. This example is a real X-ray from the project's demo set; its reference (true) grade is <b>G3, Moderate</b>.</p>
+      <p class="muted">The task: look at the joint and say which of the five KL grades it is: G0 Healthy, G1 Doubtful, G2 Minimal, G3 Moderate, G4 Severe.</p>
+    </div>
+    <figure class="vis"><img src="knee_oa_flow_assets/00_input.png" alt="Input knee X-ray"><figcaption>Input image (true grade G3)</figcaption></figure>
+  </section>
+
+  <div class="arrow"><span>every image gets the same steps</span></div>
+
+  <!-- 1 PREPROCESS -->
+  <section class="step" id="s1">
+    <div>
+      <h2><span class="num">1</span>Preprocessing</h2>
+      <p>The image becomes the exact tensor the network expects:</p>
+      <p>
+        <b>1.</b> convert to <b>grayscale</b><br>
+        <b>2.</b> resize to <b>224 × 224</b> pixels<br>
+        <b>3.</b> scale pixel values from 0–255 to <b>[−1, 1]</b><br>
+        <b>4.</b> copy the single channel into <b>3 channels</b>
+      </p>
+      <span class="chip">3 × 224 × 224</span>
+      <p class="muted">No augmentation at prediction time (rotations, zoom and noise were used only while training).</p>
+    </div>
+    <figure class="vis"><img src="knee_oa_flow_assets/01_gray224.png" alt="Grayscale 224 by 224 image"><figcaption>What the network sees: 224 × 224 grayscale</figcaption></figure>
+  </section>
+
+  <div class="arrow"></div>
+
+  <!-- training side note -->
+  <section class="note">
+    <h3>Already done before this image arrived (training time)</h3>
+    <div class="tr">
+      <div class="g"><b>Rotation pretraining</b>15 epochs on the training images, no labels. Gives the ResNets their starting weights.</div>
+      <div class="a"><b>CleanLab label cleaning</b>988 of 4,911 suspect labels were down-weighted to 0.3×. None were removed.</div>
+      <div class="b"><b>Fine-tuning</b>80 epochs, class-weighted focal loss with ordinal soft labels, AdamW, weight averaging (EMA).</div>
+      <div class="v"><b>Four seeds</b>Four ResNets trained with different random seeds; they vote at the end.</div>
+    </div>
+  </section>
+
+  <div class="arrow"><span>tensor enters the ResNet</span></div>
+
+  <!-- 2 ENTRY -->
+  <section class="step" id="s2">
+    <div>
+      <h2><span class="num">2</span>Entry block</h2>
+      <p>A <b>3×3 convolution</b> turns the 3 input channels into <b>64 feature maps</b>, followed by batch normalisation, ReLU and a 2×2 max pool that halves the resolution.</p>
+      <span class="chip">64 × 112 × 112</span><span class="chip par">1,856 parameters</span>
+      <p class="muted">The picture shows the average of the 64 maps for this image (real values from the trained model).</p>
+    </div>
+    <figure class="vis"><img src="knee_oa_flow_assets/02_entry.png" alt="Entry feature map"><figcaption>Entry output, channel average</figcaption></figure>
+  </section>
+
+  <div class="arrow"></div>
+
+  <!-- residual block explainer -->
+  <section class="note">
+    <h3>The building block used in every stage: the residual block</h3>
+    <div class="res">
+      <span class="io">x</span><span class="ar">→</span>
+      <span class="bx">Conv 3×3<br>BN · ReLU</span><span class="ar">→</span>
+      <span class="bx">Conv 3×3<br>BN</span><span class="ar">→</span>
+      <span class="plus">+</span><span class="ar">→</span>
+      <span class="bx">ReLU</span><span class="ar">→</span>
+      <span class="io">y</span>
+    </div>
+    <p class="skip">x also travels straight to the “+” (identity shortcut): the block adds its input back before the last ReLU.</p>
+    <code class="f">y = ReLU( BN( Conv( ReLU( BN( Conv(x) ) ) ) ) + x )</code>
+    <p class="muted" style="margin:0">Between stages a stride-2 3×3 Conv–BN–ReLU halves the resolution and widens the channels (replaces pooling).</p>
+  </section>
+
+  <div class="arrow"></div>
+
+  <!-- 3 STAGE 1 -->
+  <section class="step" id="s3">
+    <div>
+      <h2><span class="num">3</span>Stage 1: 2 residual blocks, 64 channels</h2>
+      <p>Fine local detail: edges of the bone and the first texture patterns. The size stays the same.</p>
+      <span class="chip">64 × 112 × 112</span><span class="chip par">147,968 parameters</span>
+    </div>
+    <figure class="vis"><img src="knee_oa_flow_assets/03_stage1.png" alt="Stage 1 map"><figcaption>Stage 1 output, channel average</figcaption></figure>
+  </section>
+
+  <div class="arrow"><span>↓ stride-2 down-sampling</span></div>
+
+  <!-- 4 STAGE 2 -->
+  <section class="step" id="s4">
+    <div>
+      <h2><span class="num">4</span>Stage 2: down-sample + 2 blocks, 128 channels</h2>
+      <p>The map shrinks to 56 × 56 while the number of channels doubles. Larger shapes such as the joint outline appear.</p>
+      <span class="chip">128 × 56 × 56</span><span class="chip par">664,832 parameters</span>
+    </div>
+    <figure class="vis"><img src="knee_oa_flow_assets/04_stage2.png" alt="Stage 2 map"><figcaption>Stage 2 output, channel average</figcaption></figure>
+  </section>
+
+  <div class="arrow"><span>↓ stride-2 down-sampling</span></div>
+
+  <!-- 5 STAGE 3 -->
+  <section class="step" id="s5">
+    <div>
+      <h2><span class="num">5</span>Stage 3: down-sample + 2 blocks, 256 channels</h2>
+      <p>28 × 28 map. This stage holds half of all parameters (50.0%) and learns the grade-related signs such as joint-space narrowing and osteophytes.</p>
+      <span class="chip">256 × 28 × 28</span><span class="chip par">2,656,768 parameters</span>
+    </div>
+    <figure class="vis"><img src="knee_oa_flow_assets/05_stage3.png" alt="Stage 3 map"><figcaption>Stage 3 output, channel average</figcaption></figure>
+  </section>
+
+  <div class="arrow"><span>↓ stride-2 down-sampling</span></div>
+
+  <!-- 6 STAGE 4 -->
+  <section class="step" id="s6">
+    <div>
+      <h2><span class="num">6</span>Stage 4: down-sample + 1 block, 256 channels</h2>
+      <p>The last and coarsest map, 14 × 14: each position now &ldquo;sees&rdquo; a large part of the knee. Overall the image was reduced 16 times.</p>
+      <span class="chip">256 × 14 × 14</span><span class="chip par">1,771,008 parameters</span>
+    </div>
+    <figure class="vis"><img src="knee_oa_flow_assets/06_stage4.png" alt="Stage 4 map"><figcaption>Stage 4 output, channel average</figcaption></figure>
+  </section>
+
+  <div class="arrow"><span>average each map</span></div>
+
+  <!-- 7 GAP -->
+  <section class="step" id="s7" style="grid-template-columns:1fr">
+    <div>
+      <h2><span class="num">7</span>Global average pooling</h2>
+      <p>Each of the 256 maps is averaged over all positions, leaving <b>256 numbers</b> that summarise the whole knee.</p>
+      <div class="gap-strip" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <span class="chip">256-d vector</span><span class="chip par">0 parameters</span>
+      <p class="muted">(Schematic strip: 256 values, drawn here as 40 bars.)</p>
+    </div>
+  </section>
+
+  <div class="arrow"></div>
+
+  <!-- 8 HEAD -->
+  <section class="step" id="s8" style="grid-template-columns:1fr">
+    <div>
+      <h2><span class="num">8</span>Classifier head, one score per grade</h2>
+      <p><b>Linear 256→256</b> (no bias), batch norm, ReLU, dropout 0.4 (switched off when predicting), then <b>Linear 256→5</b>. A softmax turns the five scores into probabilities.</p>
+      <span class="chip">5 logits → 5 probabilities</span><span class="chip par">67,333 parameters</span>
+      <p style="margin-top:12px"><b>What each of the four ResNets says for this image:</b></p>
+      <div class="models">
+        <div><b>ResNet 1</b> → G3</div><div><b>ResNet 2</b> → G3</div><div><b>ResNet 3</b> → G3</div><div><b>ResNet 4</b> → G3</div>
+      </div>
+      <p class="muted">All four networks are run on the image <i>and</i> on its mirror image (flip test-time augmentation), so each model produces two probability vectors.</p>
+    </div>
+  </section>
+
+  <div class="arrow"><span>4 models × (image + flip)</span></div>
+
+  <!-- 9 ENSEMBLE -->
+  <section class="step" id="s9" style="grid-template-columns:1fr">
+    <div>
+      <h2><span class="num">9</span>Ensemble: weighted average</h2>
+      <p>The eight probability vectors are averaged. Each model's weight is its best validation quadratic κ, so better models count slightly more (here all four weights are about 0.25).</p>
+      <code class="f">P(x) = Σ<sub>m</sub> w<sub>m</sub> · ½ [ p<sub>m</sub>(x) + p<sub>m</sub>(flip x) ]</code>
+      <div class="bars">
+        <div class="bar"><span>G0 Healthy</span><div class="t"><i style="width:0.0%"></i></div><span>0.0%</span></div>
+        <div class="bar"><span>G1 Doubtful</span><div class="t"><i style="width:0.05%"></i></div><span>0.1%</span></div>
+        <div class="bar"><span>G2 Minimal</span><div class="t"><i style="width:1.24%"></i></div><span>1.2%</span></div>
+        <div class="bar hi"><span>G3 Moderate</span><div class="t"><i style="width:97.89%"></i></div><span>97.9%</span></div>
+        <div class="bar"><span>G4 Severe</span><div class="t"><i style="width:0.82%"></i></div><span>0.8%</span></div>
+      </div>
+    </div>
+  </section>
+
+  <div class="arrow"><span>add the class bias</span></div>
+
+  <!-- 10 BIAS -->
+  <section class="step" id="s10" style="grid-template-columns:1fr">
+    <div>
+      <h2><span class="num">10</span>Decoding with a per-class bias</h2>
+      <p>A small number b<sub>k</sub> per grade is added to the log-probabilities before taking the largest. The biases were tuned on the <b>validation</b> images only, never on test images.</p>
+      <code class="f">ŷ = argmax<sub>k</sub> [ log P<sub>k</sub>(x) + b<sub>k</sub> ]&nbsp;&nbsp;&nbsp; b = (−0.1, 0, 0.1, 0.9, 0)</code>
+      <div class="bars">
+        <div class="bar"><span>G0 Healthy</span><div class="t"><i style="width:0.0%"></i></div><span>0.0%</span></div>
+        <div class="bar"><span>G1 Doubtful</span><div class="t"><i style="width:0.02%"></i></div><span>0.0%</span></div>
+        <div class="bar"><span>G2 Minimal</span><div class="t"><i style="width:0.56%"></i></div><span>0.6%</span></div>
+        <div class="bar hi"><span>G3 Moderate</span><div class="t"><i style="width:99.08%"></i></div><span>99.1%</span></div>
+        <div class="bar"><span>G4 Severe</span><div class="t"><i style="width:0.34%"></i></div><span>0.3%</span></div>
+      </div>
+    </div>
+  </section>
+
+  <div class="arrow"><span>largest value wins</span></div>
+
+  <!-- 11 PREDICTION -->
+  <section class="step output" id="s11">
+    <div class="pred">
+      <div class="g">G3</div>
+      <div class="n">Moderate</div>
+      <p style="margin:6px 0 0">confidence 99.1%</p>
+      <span class="ok">matches the reference grade G3</span>
+      <p class="muted" style="margin-top:12px">Right: Grad-CAM from stage 4, averaged over the four ResNets. Warm colours mark where the networks looked when choosing G3.</p>
+    </div>
+    <figure class="vis"><img src="knee_oa_flow_assets/08_gradcam.png" alt="Grad-CAM overlay on the knee X-ray"><figcaption>Where the model looked (Grad-CAM)</figcaption></figure>
+  </section>
+
+  <section class="how">
+    <h2>How well does this work over all test images?</h2>
+    <div class="grid3">
+      <div><b>65.67%</b>accuracy on 4,008 test images (95% CI 64.2–67.1)</div>
+      <div><b>0.813</b>quadratic weighted κ (0.825 on the official 1,656-image split)</div>
+      <div><b>93.8%</b>of predictions are within one grade of the reference</div>
+    </div>
+    <table>
+      <tr><th>Grade</th><th>F1</th><th>Recall</th></tr>
+      <tr><td>G0 Healthy</td><td>0.77</td><td>83.6%</td></tr>
+      <tr><td>G1 Doubtful</td><td>0.31</td><td>29.6%</td></tr>
+      <tr><td>G2 Minimal</td><td>0.59</td><td>52.0%</td></tr>
+      <tr><td>G3 Moderate</td><td>0.81</td><td>86.0%</td></tr>
+      <tr><td>G4 Severe</td><td>0.84</td><td>79.5%</td></tr>
+    </table>
+    <p class="muted">The early grades are the hard part: G1 (Doubtful) sits between healthy and minimal disease and is mostly confused with its neighbours. This example is an easy, confident case.</p>
+  </section>
+
+</main>
+
+<footer>
+  <p><b>About this page.</b> The feature maps, probabilities and Grad-CAM above were produced by running the project's saved four-ResNet bundle on the single input image. That bundle comes from the 12-model run; the accuracy figures in the last box come from the final ResNet-only run (4,008 test images, bias-tuned). Both use the same architecture and recipe.</p>
+  <p>Research prototype for a university course (22AIE304 Deep Learning). Not a medical device and not for diagnosis.</p>
+</footer>
+
+</body>
+</html>
