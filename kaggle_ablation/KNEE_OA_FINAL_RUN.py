@@ -12,6 +12,9 @@ SEEDS = [43, 44]                   # paper seeds were 43-46; 2 seeds per arm for
 SMOKE_TEST = True                  # True = 1 epoch, small subset, PASS/FAIL per stage. Set False for the real run.
 EP_FT = 80                         # fine-tuning epochs (scratch arms)
 EP_FT_PRETRAINED = 25              # fine-tuning epochs (pretrained arms)
+EP_FT_CONVNEXT = 20                # fine-tuning epochs (ConvNeXt arms)
+CNX_IMG = 448                      # ConvNeXt input size (multiple of 32). Use 384 if one epoch takes more than ~4 min.
+CNX_BATCH = 16                     # ConvNeXt batch size (448 px does not fit 32 on a T4)
 EP_SSL = 15                        # rotation pretext epochs (scratch arms only)
 BATCH = 32
 SEED = 42                          # split seed (kept from v5)
@@ -50,6 +53,8 @@ ARMS = {
     "participant_split":  dict(split="participant", arch="scratch",    preproc="none",    img=224, sampler="loss",     gamma=2.0, ord_lambda=0.05, wavelet=False),
     "pretrained_r50":     dict(split="participant", arch="pretrained", preproc="none",    img=224, sampler="loss",     gamma=2.0, ord_lambda=0.05, wavelet=False),
     "pretrained_r50_wavelet": dict(split="participant", arch="pretrained", preproc="none", img=224, sampler="loss",   gamma=2.0, ord_lambda=0.05, wavelet=True),
+    "convnext_s":         dict(split="participant", arch="convnext",   preproc="none",    img=CNX_IMG, sampler="loss", gamma=2.0, ord_lambda=0.05, wavelet=False),
+    "convnext_s_wavelet": dict(split="participant", arch="convnext",   preproc="none",    img=CNX_IMG, sampler="loss", gamma=2.0, ord_lambda=0.05, wavelet=True),
 }
 assert EXP_NAME in ARMS, f"EXP_NAME must be one of {list(ARMS)}"
 EXP = ARMS[EXP_NAME]
@@ -67,7 +72,9 @@ OUT = Path(KNEE_OUT_DIR or ("/kaggle/working" if Path("/kaggle/working").exists(
 CK, RES = OUT / "ckpt", OUT / "results"
 CK.mkdir(parents=True, exist_ok=True); RES.mkdir(parents=True, exist_ok=True)
 IMG = EXP["img"]
-EPOCHS = (1 if SMOKE_TEST else (EP_FT_PRETRAINED if EXP["arch"] == "pretrained" else EP_FT))
+EPOCHS = (1 if SMOKE_TEST else {"pretrained": EP_FT_PRETRAINED, "convnext": EP_FT_CONVNEXT}.get(EXP["arch"], EP_FT))
+BS = CNX_BATCH if EXP["arch"] == "convnext" else BATCH      # training batch size
+AMP = EXP["arch"] == "convnext" and DEVICE.type == "cuda"   # fp16 autocast, ConvNeXt arms only (older arms unchanged)
 SSL_EPOCHS = 1 if SMOKE_TEST else EP_SSL
 RUN_SEEDS = SEEDS[:1] if SMOKE_TEST else SEEDS
 print(f"device={DEVICE} | torch {torch.__version__} | on_kaggle={ON_KAGGLE} | out={OUT.resolve()}")
@@ -115,6 +122,8 @@ def preprocess(a):
         return np.clip((a.astype(np.float32) - lo) * 255.0 / (hi - lo), 0, 255).astype(np.uint8)
     return a
 
+NATIVE = Counter()                               # native image sizes found in the dataset
+
 def read_folder(split, limit_per_class=None):
     X, y, names = [], [], []
     for c in range(NC):
@@ -122,7 +131,8 @@ def read_folder(split, limit_per_class=None):
         if limit_per_class:
             files = files[:limit_per_class]
         for p in files:
-            im = Image.open(p).convert("L").resize((IMG, IMG), Image.BILINEAR)
+            im0 = Image.open(p).convert("L"); NATIVE[im0.size] += 1
+            im = im0.resize((IMG, IMG), Image.BILINEAR)
             X.append(preprocess(np.asarray(im, dtype=np.uint8))); y.append(c); names.append(p.name)
     return np.stack(X), np.array(y, dtype=np.int64), names
 
@@ -134,6 +144,8 @@ try:
         Xtr, ytr, ntr = read_folder("train")
         Xte, yte, nte = read_folder("test")          # official 1,656-image test folder (headline)
     stage("images loaded", len(Xtr) > 0 and len(Xte) > 0, f"train {len(Xtr)} | test {len(Xte)} | size {IMG}px | preproc {EXP['preproc']}")
+    print(f"[native image sizes] {dict(NATIVE.most_common(3))}  -> model input {IMG}px"
+          + ("  (UPSAMPLED: no new pixel detail, only a finer feature grid)" if max(max(s) for s in NATIVE) < IMG else ""))
 except Exception as e:
     stage("images loaded", False, repr(e)); raise
 
@@ -190,7 +202,7 @@ class ScratchNet(nn.Module):                     # the v5 ResNet (5,309,765 para
     def forward(self, x):
         return self.classifier(self.extract(x))
 
-class Haar(nn.Module):                           # fixed 2D Haar transform (stride 2), filters from the WaveFusion-Net paper
+class Haar(nn.Module):                           # fixed 2D Haar transform (stride 2); standard orthonormal 2x2 Haar filters
     def __init__(self):
         super().__init__()
         f = torch.tensor([[[[1., 1.], [1., 1.]]], [[[1., 1.], [-1., -1.]]],
@@ -218,11 +230,13 @@ class WaveBranch(nn.Module):
         w3 = self.w3(torch.cat([ll4, hf4, F.avg_pool2d(hf3, 2)], 1))
         return w2, w3
 
-class GatedFusion(nn.Module):                    # CrossBranchFusion: per-channel, per-location gate between spatial and wavelet features
-    def __init__(self, c):
+class GatedFusion(nn.Module):                    # per-channel, per-location gate between spatial and wavelet features
+    def __init__(self, c, zero_init=False):
         super().__init__()
         self.ws = nn.Conv2d(c, c, 1); self.ww = nn.Conv2d(c, c, 1)
         self.gate = nn.Conv2d(2 * c, c, 1); self.out = nn.Conv2d(c, c, 1)
+        if zero_init:                            # residual branch starts ~0: pretrained features are almost untouched at step 0
+            nn.init.normal_(self.out.weight, std=1e-3); nn.init.zeros_(self.out.bias)   # tiny, not exactly 0, so gradients still reach the branch
     def forward(self, f, w):
         s, v = self.ws(f), self.ww(w)
         g = torch.sigmoid(self.gate(torch.cat([s, v], 1)))
@@ -267,9 +281,47 @@ class PretrainedNet(nn.Module):
         f4 = self.layer4(f3)
         return self.head(torch.flatten(F.adaptive_avg_pool2d(f4, 1), 1))
 
+def load_imagenet_convnext_s():
+    import torchvision
+    try:                                          # needs Internet ON in the Kaggle notebook settings
+        m = torchvision.models.convnext_small(weights=torchvision.models.ConvNeXt_Small_Weights.IMAGENET1K_V1, stochastic_depth_prob=0.2)
+        return m, "torchvision download ConvNeXt-Small IMAGENET1K_V1 (Internet on)"
+    except Exception as e:
+        m = torchvision.models.convnext_small(weights=None, stochastic_depth_prob=0.2)
+        return m, f"NOT PRETRAINED ({type(e).__name__}); structure test only, results from this arm are INVALID"
+
+class ConvNextNet(nn.Module):
+    """ConvNeXt-Small. Stage 2 (stride 8, 192 ch) and stage 3 (stride 16, 384 ch) outputs match Haar levels 3 and 4,
+    so the same WaveBranch / GatedFusion used for ResNet-50 plugs in unchanged (needs IMG divisible by 32)."""
+    def __init__(self, base, wavelet):
+        super().__init__()
+        f = base.features
+        self.stem, self.s1, self.d2, self.s2, self.d3, self.s3, self.d4, self.s4 = f[0], f[1], f[2], f[3], f[4], f[5], f[6], f[7]
+        self.norm = base.classifier[0]
+        self.wavelet = wavelet
+        if wavelet:
+            self.wb = WaveBranch(192, 384); self.fuse2 = GatedFusion(192, zero_init=True); self.fuse3 = GatedFusion(384, zero_init=True)
+        self.head = nn.Sequential(nn.Dropout(0.4), nn.Linear(768, NC))
+    def forward(self, x):
+        w2 = w3 = None
+        if self.wavelet:
+            w2, w3 = self.wb(x)
+        f2 = self.s2(self.d2(self.s1(self.stem(x))))
+        if self.wavelet:
+            f2 = f2 + self.fuse2(f2, w2)
+        f3 = self.s3(self.d3(f2))
+        if self.wavelet:
+            f3 = f3 + self.fuse3(f3, w3)
+        f4 = self.s4(self.d4(f3))
+        z = self.norm(F.adaptive_avg_pool2d(f4, 1))
+        return self.head(torch.flatten(z, 1))
+
 def build_model(arm):
     if arm["arch"] == "scratch":
         return ScratchNet(), "from scratch"
+    if arm["arch"] == "convnext":
+        base, src = load_imagenet_convnext_s()
+        return ConvNextNet(base, arm["wavelet"]), src
     base, src = load_imagenet_resnet50()
     return PretrainedNet(base, arm["wavelet"]), src
 
@@ -293,9 +345,9 @@ def param_groups(model):
 model_probe, weight_source = build_model(EXP)
 stage("model builds", True, f"{EXP['arch']} | wavelet={EXP['wavelet']} | params {sum(p.numel() for p in model_probe.parameters())/1e6:.3f} M")
 print(f"[weights] {weight_source}")
-if EXP["arch"] == "pretrained":
+if EXP["arch"] in ("pretrained", "convnext"):
     stage("pretrained weights loaded", "NOT PRETRAINED" not in weight_source,
-          "" if "NOT PRETRAINED" not in weight_source else "add a torchvision/ResNet-50 weights dataset or turn Internet on")
+          "" if "NOT PRETRAINED" not in weight_source else "turn Internet on in the notebook settings (weights are downloaded from torchvision)")
 model_probe = model_probe.to(DEVICE).train()
 xb = torch.rand(4, 3, IMG, IMG, device=DEVICE)
 out = model_probe(xb)
@@ -361,7 +413,7 @@ def to_input(xu8, arch, augment=False):          # uint8 (B,H,W) on device -> mo
     x = xu8.float().unsqueeze(1) / 255.0
     if augment:
         x = gpu_augment(x)
-    if arch == "pretrained":
+    if arch in ("pretrained", "convnext"):
         x = x.repeat(1, 3, 1, 1)
         mean = torch.tensor([0.485, 0.456, 0.406], device=x.device).view(1, 3, 1, 1)
         std = torch.tensor([0.229, 0.224, 0.225], device=x.device).view(1, 3, 1, 1)
@@ -382,9 +434,13 @@ def batches(n, y_np_or_t, sampler, bs, sw=None):
 @torch.no_grad()
 def predict(model, X, arch, bs=128):
     model.eval(); out = []
+    if arch == "convnext":
+        bs = 32
     for i in range(0, len(X), bs):
         xb = to_input(X[i:i + bs], arch)
-        p = F.softmax(model(xb), 1) + F.softmax(model(torch.flip(xb, dims=[3])), 1)   # flip TTA
+        with torch.autocast("cuda", dtype=torch.float16, enabled=(arch == "convnext" and DEVICE.type == "cuda")):
+            lo, lf = model(xb), model(torch.flip(xb, dims=[3]))                       # flip TTA
+        p = F.softmax(lo.float(), 1) + F.softmax(lf.float(), 1)
         out.append((p / 2).float().cpu().numpy())
     return np.concatenate(out)
 
@@ -428,7 +484,11 @@ def train_seed(seed, Xtr_t, ytr_t, Xva_t, yva_np, cw, sw_t, ssl_state):
     for p in ema.parameters():
         p.requires_grad_(False)
     groups = param_groups(model)
-    lr_of = {"backbone": 1e-4 if EXP["arch"] == "pretrained" else 1e-3}
+    lr_of = {"backbone": 1e-4 if EXP["arch"] in ("pretrained", "convnext") else 1e-3}
+    try:
+        scaler = torch.amp.GradScaler("cuda", enabled=AMP)
+    except (AttributeError, TypeError):
+        scaler = torch.cuda.amp.GradScaler(enabled=AMP)
     opt = torch.optim.AdamW([{"params": plist, "lr": lr_of.get(g, 1e-3)} for g, plist in groups.items()], weight_decay=2e-2)
     base_lrs = [pg["lr"] for pg in opt.param_groups]
     ck = CK / f"{EXP_NAME}_s{seed}{'_smoke' if SMOKE_TEST else ''}.pt"
@@ -439,22 +499,24 @@ def train_seed(seed, Xtr_t, ytr_t, Xva_t, yva_np, cw, sw_t, ssl_state):
         model.load_state_dict(s["model"]); ema.load_state_dict(s["ema"]); opt.load_state_dict(s["opt"])
         start, best, hist = s["epoch"] + 1, s["best"], s["hist"]
         print(f"  [seed {seed}] RESUMED from epoch {start}")
-    steps_per_epoch = max(1, math.ceil(len(Xtr_t) / BATCH))
+    steps_per_epoch = max(1, math.ceil(len(Xtr_t) / BS))
     total = EPOCHS * steps_per_epoch; warm = max(1, min(3 * steps_per_epoch, total // 4)); step = start * steps_per_epoch
     for ep in range(start, EPOCHS):
         model.train(); t0 = time.time(); run = 0.0; nb = 0
         ord_lam = EXP["ord_lambda"] * min(1.0, ep / max(1, 15 if not SMOKE_TEST else 1))
-        for j in batches(len(Xtr_t), ytr_t, EXP["sampler"], BATCH):
+        for j in batches(len(Xtr_t), ytr_t, EXP["sampler"], BS):
             lr_mult = (step + 1) / warm if step < warm else 0.5 * (1 + math.cos(math.pi * (step - warm) / max(1, total - warm)))
             for pg, b in zip(opt.param_groups, base_lrs):
                 pg["lr"] = b * lr_mult
             xb = to_input(Xtr_t[j], EXP["arch"], augment=True)
             yb = ytr_t[j]
-            logits = model(xb)
-            loss = loss_fn(logits, yb, cw, EXP["gamma"], ord_lam)
-            opt.zero_grad(set_to_none=True); loss.backward()
+            with torch.autocast("cuda", dtype=torch.float16, enabled=AMP):
+                logits = model(xb)
+            loss = loss_fn(logits.float(), yb, cw, EXP["gamma"], ord_lam)
+            opt.zero_grad(set_to_none=True); scaler.scale(loss).backward()
+            scaler.unscale_(opt)
             torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
-            opt.step(); step += 1
+            scaler.step(opt); scaler.update(); step += 1
             with torch.no_grad():                                      # EMA update
                 d = 0.998 if not SMOKE_TEST else 0.9
                 for pe, pm in zip(ema.parameters(), model.parameters()):
@@ -469,7 +531,7 @@ def train_seed(seed, Xtr_t, ytr_t, Xva_t, yva_np, cw, sw_t, ssl_state):
             best = kv; torch.save(ema.state_dict(), best_path)
         torch.save({"epoch": ep, "model": model.state_dict(), "ema": ema.state_dict(), "opt": opt.state_dict(),
                     "best": best, "hist": hist}, ck)
-        print(f"  [seed {seed}] epoch {ep+1}/{EPOCHS} loss {run/max(nb,1):.4f} val kappa {kv:.4f} best {best:.4f} ({hist[-1]['sec']}s)")
+        print(f"  [seed {seed}] epoch {ep+1}/{EPOCHS} loss {run/max(nb,1):.4f} val kappa {kv:.4f} best {best:.4f} ({hist[-1]['sec']}s, ~{(EPOCHS-ep-1)*hist[-1]['sec']/60:.0f} min left for this seed)")
     ema.load_state_dict(torch.load(best_path, map_location="cpu", weights_only=True))
     return ema, hist, best
 
