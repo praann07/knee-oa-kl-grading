@@ -4,3 +4,9 @@ __pycache__/
 C:UsersSOMPRA*
 ckpt/
 *.pt
+*.aux
+*.log
+*.out
+*.fls
+*.fdb_latexmk
+*.synctex.gz

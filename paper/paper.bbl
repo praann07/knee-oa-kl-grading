@@ -86,12 +86,6 @@ T.~Momenpour and A.~A. Mallouh, ``Optimizing {CNN}-based diagnosis of knee
   \emph{Diagnostics}, vol.~15, no.~11, p. 1332, 2025, doi:
   10.3390/diagnostics15111332.
 
-\bibitem{Afzall003}
-{afzall003}, ``knee-oa-classification: knee osteoarthritis grading on the
-  {Kellgren--Lawrence} scale from {X-rays},'' GitHub repository,
-  \url{https://github.com/afzall003/knee-oa-classification}, 2026, accessed:
-  Oct. 23, 2026.
-
 \bibitem{Yong2022}
 C.~W. Yong, K.~Teo, B.~P. Murphy, Y.~C. Hum, Y.~K. Tee, K.~Xia, and K.~W. Lai,
   ``Knee osteoarthritis severity classification with ordinal regression
@@ -104,15 +98,21 @@ R.~K. Jain, P.~K. Sharma, S.~Gaj, A.~Sur, and P.~Ghosh, ``Knee osteoarthritis
   network,'' \emph{Multimedia Tools Appl.}, vol.~83, no.~3, pp. 6925--6942,
   2024, doi: 10.1007/s11042-023-15484-w.
 
-\bibitem{Northcutt2021}
-C.~Northcutt, L.~Jiang, and I.~Chuang, ``Confident learning: estimating
-  uncertainty in dataset labels,'' \emph{J. Artif. Intell. Res.}, vol.~70, pp.
-  1373--1411, 2021, doi: 10.1613/jair.1.12125.
+\bibitem{Afzall003}
+{afzall003}, ``knee-oa-classification: knee osteoarthritis grading on the
+  {Kellgren--Lawrence} scale from {X-rays},'' GitHub repository,
+  \url{https://github.com/afzall003/knee-oa-classification}, 2026, accessed:
+  Oct. 23, 2026.
 
 \bibitem{Gidaris2018}
 S.~Gidaris, P.~Singh, and N.~Komodakis, ``Unsupervised representation learning
   by predicting image rotations,'' in \emph{Proc. Int. Conf. Learn. Represent.
   (ICLR)}, 2018, arXiv:1803.07728.
+
+\bibitem{Northcutt2021}
+C.~Northcutt, L.~Jiang, and I.~Chuang, ``Confident learning: estimating
+  uncertainty in dataset labels,'' \emph{J. Artif. Intell. Res.}, vol.~70, pp.
+  1373--1411, 2021, doi: 10.1613/jair.1.12125.
 
 \bibitem{Ioffe2015}
 S.~Ioffe and C.~Szegedy, ``Batch normalization: accelerating deep network
@@ -124,15 +124,10 @@ K.~He, X.~Zhang, S.~Ren, and J.~Sun, ``Deep residual learning for image
   recognition,'' in \emph{Proc. IEEE Conf. Comput. Vis. Pattern Recognit.
   (CVPR)}, 2016, pp. 770--778, doi: 10.1109/CVPR.2016.90.
 
-\bibitem{He2015}
-------, ``Delving deep into rectifiers: surpassing human-level performance on
-  {ImageNet} classification,'' in \emph{Proc. IEEE Int. Conf. Comput. Vis.
-  (ICCV)}, 2015, pp. 1026--1034, doi: 10.1109/ICCV.2015.123.
-
-\bibitem{Huang2017}
-G.~Huang, Z.~Liu, L.~{van der Maaten}, and K.~Q. Weinberger, ``Densely
-  connected convolutional networks,'' in \emph{Proc. IEEE Conf. Comput. Vis.
-  Pattern Recognit. (CVPR)}, 2017, pp. 2261--2269, doi: 10.1109/CVPR.2017.243.
+\bibitem{Deng2009}
+J.~Deng, W.~Dong, R.~Socher, L.-J. Li, K.~Li, and L.~Fei-Fei, ``{ImageNet}: A
+  large-scale hierarchical image database,'' in \emph{Proc. IEEE Conf. Computer
+  Vision and Pattern Recognition (CVPR)}, 2009, pp. 248--255.
 
 \bibitem{Lin2017}
 T.-Y. Lin, P.~Goyal, R.~Girshick, K.~He, and P.~Doll{\'a}r, ``Focal loss for
@@ -142,12 +137,6 @@ T.-Y. Lin, P.~Goyal, R.~Girshick, K.~He, and P.~Doll{\'a}r, ``Focal loss for
 \bibitem{Loshchilov2019}
 I.~Loshchilov and F.~Hutter, ``Decoupled weight decay regularization,'' in
   \emph{Proc. Int. Conf. Learn. Represent. (ICLR)}, 2019, arXiv:1711.05101.
-
-\bibitem{Micikevicius2018}
-P.~Micikevicius, S.~Narang, J.~Alben, G.~Diamos, E.~Elsen, D.~Garcia,
-  B.~Ginsburg, M.~Houston, O.~Kuchaiev, G.~Venkatesh, and H.~Wu, ``Mixed
-  precision training,'' in \emph{Proc. Int. Conf. Learn. Represent. (ICLR)},
-  2018, arXiv:1710.03740.
 
 \bibitem{Polyak1992}
 B.~T. Polyak and A.~B. Juditsky, ``Acceleration of stochastic approximation by
@@ -173,5 +162,10 @@ F.~Pedregosa, G.~Varoquaux, A.~Gramfort, V.~Michel, B.~Thirion, O.~Grisel,
 J.~Cohen, ``Weighted kappa: nominal scale agreement provision for scaled
   disagreement or partial credit,'' \emph{Psychol. Bull.}, vol.~70, no.~4, pp.
   213--220, 1968, doi: 10.1037/h0026256.
+
+\bibitem{McNemar1947}
+Q.~McNemar, ``Note on the sampling error of the difference between correlated
+  proportions or percentages,'' \emph{Psychometrika}, vol.~12, no.~2, pp.
+  153--157, 1947.
 
 \end{thebibliography}
