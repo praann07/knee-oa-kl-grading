@@ -15,6 +15,9 @@ EP_FT_PRETRAINED = 25              # fine-tuning epochs (pretrained arms)
 EP_FT_CONVNEXT = 20                # fine-tuning epochs (ConvNeXt arms)
 CNX_IMG = 448                      # ConvNeXt input size (multiple of 32). Use 384 if one epoch takes more than ~4 min.
 CNX_BATCH = 16                     # ConvNeXt batch size (448 px does not fit 32 on a T4)
+EP_FT_EFFNET = 12                  # fine-tuning epochs (EfficientNetV2-S arm; ConvNeXt overfit after ~epoch 9)
+EFF_IMG = 448                      # EfficientNetV2-S input size
+EFF_BATCH = 16                     # EfficientNetV2-S batch size
 EP_SSL = 15                        # rotation pretext epochs (scratch arms only)
 BATCH = 32
 SEED = 42                          # split seed (kept from v5)
@@ -55,6 +58,7 @@ ARMS = {
     "pretrained_r50_wavelet": dict(split="participant", arch="pretrained", preproc="none", img=224, sampler="loss",   gamma=2.0, ord_lambda=0.05, wavelet=True),
     "convnext_s":         dict(split="participant", arch="convnext",   preproc="none",    img=CNX_IMG, sampler="loss", gamma=2.0, ord_lambda=0.05, wavelet=False),
     "convnext_s_wavelet": dict(split="participant", arch="convnext",   preproc="none",    img=CNX_IMG, sampler="loss", gamma=2.0, ord_lambda=0.05, wavelet=True),
+    "effnet_v2s":         dict(split="participant", arch="effnet",     preproc="none",    img=EFF_IMG, sampler="loss", gamma=2.0, ord_lambda=0.05, wavelet=False),
 }
 assert EXP_NAME in ARMS, f"EXP_NAME must be one of {list(ARMS)}"
 EXP = ARMS[EXP_NAME]
@@ -72,9 +76,10 @@ OUT = Path(KNEE_OUT_DIR or ("/kaggle/working" if Path("/kaggle/working").exists(
 CK, RES = OUT / "ckpt", OUT / "results"
 CK.mkdir(parents=True, exist_ok=True); RES.mkdir(parents=True, exist_ok=True)
 IMG = EXP["img"]
-EPOCHS = (1 if SMOKE_TEST else {"pretrained": EP_FT_PRETRAINED, "convnext": EP_FT_CONVNEXT}.get(EXP["arch"], EP_FT))
-BS = CNX_BATCH if EXP["arch"] == "convnext" else BATCH      # training batch size
-AMP = EXP["arch"] == "convnext" and DEVICE.type == "cuda"   # fp16 autocast, ConvNeXt arms only (older arms unchanged)
+MODERN = ("convnext", "effnet")                              # high-resolution fp16 arms
+EPOCHS = (1 if SMOKE_TEST else {"pretrained": EP_FT_PRETRAINED, "convnext": EP_FT_CONVNEXT, "effnet": EP_FT_EFFNET}.get(EXP["arch"], EP_FT))
+BS = {"convnext": CNX_BATCH, "effnet": EFF_BATCH}.get(EXP["arch"], BATCH)   # training batch size
+AMP = EXP["arch"] in MODERN and DEVICE.type == "cuda"        # fp16 autocast, ConvNeXt / EfficientNet arms only (older arms unchanged)
 SSL_EPOCHS = 1 if SMOKE_TEST else EP_SSL
 RUN_SEEDS = SEEDS[:1] if SMOKE_TEST else SEEDS
 print(f"device={DEVICE} | torch {torch.__version__} | on_kaggle={ON_KAGGLE} | out={OUT.resolve()}")
@@ -316,9 +321,31 @@ class ConvNextNet(nn.Module):
         z = self.norm(F.adaptive_avg_pool2d(f4, 1))
         return self.head(torch.flatten(z, 1))
 
+def load_imagenet_effnet_v2s():
+    import torchvision
+    try:                                          # needs Internet ON in the Kaggle notebook settings
+        m = torchvision.models.efficientnet_v2_s(weights=torchvision.models.EfficientNet_V2_S_Weights.IMAGENET1K_V1)
+        return m, "torchvision download EfficientNetV2-S IMAGENET1K_V1 (Internet on)"
+    except Exception as e:
+        m = torchvision.models.efficientnet_v2_s(weights=None)
+        return m, f"NOT PRETRAINED ({type(e).__name__}); structure test only, results from this arm are INVALID"
+
+class EffNetNet(nn.Module):
+    """EfficientNetV2-S (a different design from ConvNeXt, so its errors differ and the ensemble gains)."""
+    def __init__(self, base):
+        super().__init__()
+        self.features = base.features
+        self.head = nn.Sequential(nn.Dropout(0.4), nn.Linear(1280, NC))
+    def forward(self, x):
+        z = F.adaptive_avg_pool2d(self.features(x), 1)
+        return self.head(torch.flatten(z, 1))
+
 def build_model(arm):
     if arm["arch"] == "scratch":
         return ScratchNet(), "from scratch"
+    if arm["arch"] == "effnet":
+        base, src = load_imagenet_effnet_v2s()
+        return EffNetNet(base), src
     if arm["arch"] == "convnext":
         base, src = load_imagenet_convnext_s()
         return ConvNextNet(base, arm["wavelet"]), src
@@ -345,7 +372,7 @@ def param_groups(model):
 model_probe, weight_source = build_model(EXP)
 stage("model builds", True, f"{EXP['arch']} | wavelet={EXP['wavelet']} | params {sum(p.numel() for p in model_probe.parameters())/1e6:.3f} M")
 print(f"[weights] {weight_source}")
-if EXP["arch"] in ("pretrained", "convnext"):
+if EXP["arch"] in ("pretrained",) + MODERN:
     stage("pretrained weights loaded", "NOT PRETRAINED" not in weight_source,
           "" if "NOT PRETRAINED" not in weight_source else "turn Internet on in the notebook settings (weights are downloaded from torchvision)")
 model_probe = model_probe.to(DEVICE).train()
@@ -413,7 +440,7 @@ def to_input(xu8, arch, augment=False):          # uint8 (B,H,W) on device -> mo
     x = xu8.float().unsqueeze(1) / 255.0
     if augment:
         x = gpu_augment(x)
-    if arch in ("pretrained", "convnext"):
+    if arch in ("pretrained",) + MODERN:
         x = x.repeat(1, 3, 1, 1)
         mean = torch.tensor([0.485, 0.456, 0.406], device=x.device).view(1, 3, 1, 1)
         std = torch.tensor([0.229, 0.224, 0.225], device=x.device).view(1, 3, 1, 1)
@@ -434,11 +461,11 @@ def batches(n, y_np_or_t, sampler, bs, sw=None):
 @torch.no_grad()
 def predict(model, X, arch, bs=128):
     model.eval(); out = []
-    if arch == "convnext":
+    if arch in MODERN:
         bs = 32
     for i in range(0, len(X), bs):
         xb = to_input(X[i:i + bs], arch)
-        with torch.autocast("cuda", dtype=torch.float16, enabled=(arch == "convnext" and DEVICE.type == "cuda")):
+        with torch.autocast("cuda", dtype=torch.float16, enabled=(arch in MODERN and DEVICE.type == "cuda")):
             lo, lf = model(xb), model(torch.flip(xb, dims=[3]))                       # flip TTA
         p = F.softmax(lo.float(), 1) + F.softmax(lf.float(), 1)
         out.append((p / 2).float().cpu().numpy())
@@ -484,7 +511,7 @@ def train_seed(seed, Xtr_t, ytr_t, Xva_t, yva_np, cw, sw_t, ssl_state):
     for p in ema.parameters():
         p.requires_grad_(False)
     groups = param_groups(model)
-    lr_of = {"backbone": 1e-4 if EXP["arch"] in ("pretrained", "convnext") else 1e-3}
+    lr_of = {"backbone": {"pretrained": 1e-4, "convnext": 1e-4, "effnet": 3e-4}.get(EXP["arch"], 1e-3)}
     try:
         scaler = torch.amp.GradScaler("cuda", enabled=AMP)
     except (AttributeError, TypeError):
@@ -632,6 +659,8 @@ def finish_arm(arm_dir, P_val, P_te, yva, bests, hists, src):
            "val_macro_f1_tuned": round(float(val_score), 4), "test_raw": m_raw, "test_bias_tuned": m_tun,
            "test_n": int(len(yte_np)), "history": {str(s): hists[s] for s in RUN_SEEDS}}
     (arm_dir / "metrics.json").write_text(json.dumps(out, indent=2))
+    np.savez_compressed(arm_dir / "probs.npz", val=np.stack(P_val), test=np.stack(P_te), yval=yva, ytest=yte_np,
+                        seeds=np.array(RUN_SEEDS), weights=w)   # per-seed probabilities, so arms can be ensembled later
     with open(arm_dir / "preds_test.csv", "w", newline="") as f:
         wr = csv.writer(f); wr.writerow(["file", "true", "pred_raw", "pred_tuned"] + [f"p_G{c}" for c in range(NC)])
         for i, n in enumerate(nte):
