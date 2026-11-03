@@ -1,29 +1,25 @@
-# Number trace: paper.tex -> source file
+# Number trace: paper.tex (v3) -> source file
 
-Status key: OK = matches a file on disk; MISMATCH = file exists but differs; NO SOURCE = no file on disk. Every NO SOURCE and MISMATCH number is replaced by the Kaggle re-run output (PLAN_FINAL step 1).
+Checked 2026-11-04. Status key: OK = matches a file on disk; FIXED = was wrong, corrected in paper.tex; NO FILE = consistent but no saved file holds it; external = from a cited paper (bib entries verified separately).
+Regenerate the results numbers with `python paper/scripts/make_v3_assets.py`; it reads only `results/kaggle_runs/*/metrics.json` and `preds_test.csv`.
 
-| Paper number | Paper value | Source on disk | Status | Action |
-|---|---|---|---|---|
-| Split sizes 4,911 / 867 / 4,008 | as stated | reproduced from file names | OK | keep |
-| Official test size | 1,656 | folder count | OK | keep |
-| Raw acc, all 4,008 | 65.82% | `metrics_v5.json` 0.656; recomputed 2-seed 65.62% | MISMATCH | re-run |
-| Raw kappa, all 4,008 | 0.819 | `metrics_v5.json` 0.821 | MISMATCH | re-run |
-| Tuned acc, all 4,008 | 65.67% | `metrics_v5.json` 0.6564 | MISMATCH | re-run |
-| Tuned kappa | 0.813 | `metrics_v5.json` 0.811 | MISMATCH | re-run |
-| Bias vector | (0.2, 0.1, -0.1, 0.2, -1.4) | `metrics_v5.json` (0.1, 0, 0, 0.5, -1.0) | MISMATCH | re-run |
-| Seed 1 test acc | 65.54% | recomputed 64.92% | MISMATCH | re-run |
-| Seed 2 test acc | 64.87% | recomputed 65.89% | MISMATCH | re-run |
-| Seed 2 best val kappa | 0.823 | `models_index.json` 0.8105 | MISMATCH | re-run |
-| Official test acc, final | 65.94% | not recomputable (4-seed files absent) | NO SOURCE | re-run |
-| Official test kappa, final | 0.825 | not recomputable | NO SOURCE | re-run |
-| G1 F1 | 0.31 (text) / 0.33 (table) | `metrics_v5.json` 0.338 raw, 0.319 tuned | MISMATCH | re-run, one value |
-| CleanLab down-weighted | 988 | `sample_weights (1).npy` 965 | MISMATCH | re-run, report the file count |
-| EfficientNetB5 66.36% | 66.36% | Momenpour 2025 (external, paper line 328) | external | cite, check original labels |
-| Tiulpin 2018 66.71%, kappa 0.83 | external | Sci Rep abstract; trained on MOST | external | cite, not comparable, state the difference |
-| Chen 2019 69.7% | external | ImageNet-pretrained VGG-19 | external | cite, not from scratch |
-| Afzall003 balanced acc 0.644 | external | GitHub repo, single author | external | cite with caveat |
-| Architecture table (12 models, MixedKernelNet, DenseNet) | Table IV | not in Downloads | NO SOURCE | re-run or drop |
-| Hardware T4, 2.71 h | 2.71 h | no log on disk | NO SOURCE | re-run logs the time |
-| Chart raw acc (v5) | 0.666 | `metrics_v5.json` 0.656 | MISMATCH | regenerate chart |
-
-Rule for the rewrite: every results number in the paper comes from one run's output folder, named in this table.
+| Paper number | Source on disk | Status |
+|---|---|---|
+| Table II, all 8 arm rows (acc raw, CI, acc tuned, kappa, macro F1, bal. acc, G1 F1) | `results/kaggle_runs/<arm>/metrics.json` via make_v3_assets.py | OK |
+| Ensemble 72.95%, CI 70.7--75.1, p=0.82 vs ConvNeXt | make_v3_assets.py from both arms' preds_test.csv | OK |
+| McNemar: R50 vs R50+wavelet 89/80, chi2 0.38, p 0.54; tuned p 1.0 | make_v3_assets.py | OK |
+| McNemar: ConvNeXt vs +wavelet p 0.66 raw / 0.42 tuned | make_v3_assets.py | OK |
+| McNemar: R50 vs ConvNeXt 152/90, p 0.0001; tuned 1.14 pts, p 0.27 | make_v3_assets.py | OK |
+| ConvNeXt 1 vs 3 seeds p 0.90 | make_v3_assets.py | OK |
+| Split ablation 0.48 / 0.91 pts | baseline224, participant_split metrics.json | OK |
+| Per-class recall G0 81.2, G1 51.0, G2 67.1, G3 85.2, G4 88.2; G1 98->G0, 47->G2 | convnext_s_448_3seed metrics.json confusion | OK |
+| Test class counts 639/296/447/223/51 = 1,656 | confusion row sums, test_n | OK |
+| Early 2-seed R50+wavelet 71.44% raw | `pretrained_r50_wavelet/metrics.json` 0.7144 | OK |
+| Seeds 43-44 / 43-46 / 43-45 / 43; epochs 80/25/20/12; lr 3e-4 EffNet | metrics.json `seeds`, history lengths; KNEE_OA_FINAL_RUN.py | OK |
+| Epoch times 52 / 56 / 82 / 184 / 106 s | median `history[*].sec` of the table arms | FIXED (was 65 / 90 / 183, taken from the 2-seed runs) |
+| 737 of 867 (85.0%) validation images with other knee in training; 4,911 / 867 | paper/CROSS_EXAM.md line 36 (reproduced from file names) | OK |
+| 828 test participants, 0 shared with train | paper/CROSS_EXAM.md lines 27-28 | OK |
+| Participant split 4,814 / 964 images, 2,407 / 482 participants | sums match 5,778 images / 2,889 IDs (CROSS_EXAM line 27); no saved split log | NO FILE |
+| Scratch ResNet 5,309,765 parameters | paper/NOTES.md line 41 (paper/scripts/params.py) | OK |
+| Earlier report 65.67% / 65.94% | stated as unverifiable in the paper itself | NO FILE (by design) |
+| 595 M, kappa 0.56, 66.71%/0.83, 69.7%/0.344, 70.2%, 71.74%/0.311, 71.86%, 66.36%/82.07%, 76.93%/0.7665, 76.3% (71.6--80.8), 0.644/0.753 | cited papers | external |

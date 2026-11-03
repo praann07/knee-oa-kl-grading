@@ -98,6 +98,26 @@ R.~K. Jain, P.~K. Sharma, S.~Gaj, A.~Sur, and P.~Ghosh, ``Knee osteoarthritis
   network,'' \emph{Multimedia Tools Appl.}, vol.~83, no.~3, pp. 6925--6942,
   2024, doi: 10.1007/s11042-023-15484-w.
 
+\bibitem{Liu2022}
+Z.~Liu, H.~Mao, C.-Y. Wu, C.~Feichtenhofer, T.~Darrell, and S.~Xie, ``A
+  {ConvNet} for the 2020s,'' in \emph{Proc. IEEE/CVF Conf. Computer Vision and
+  Pattern Recognition (CVPR)}, 2022, pp. 11\,966--11\,976.
+
+\bibitem{Tan2021}
+M.~Tan and Q.~V. Le, ``{EfficientNetV2}: Smaller models and faster training,''
+  in \emph{Proc. Int. Conf. Machine Learning (ICML)}, ser. PMLR, vol. 139,
+  2021, pp. 10\,096--10\,106.
+
+\bibitem{BenAmmar2026}
+L.~{Ben Ammar}, A.~Saad, and A.~Alghuried, ``Dual-stream wavelet network for
+  early knee osteoarthritis grading in {IoT}-enabled smart clinics,''
+  \emph{Future Internet}, vol.~18, no.~6, p. 304, 2026.
+
+\bibitem{AGENet2026}
+X.~Li, R.~Zhou, X.~Yan, L.~Yan, Z.~Li, C.~Zhu, R.~Fu, and Y.~Chai, ``{AGE-Net}:
+  Spectral--spatial fusion and anatomical graph reasoning with evidential
+  ordinal regression for knee osteoarthritis grading,'' arXiv:2601.17336, 2026.
+
 \bibitem{Afzall003}
 {afzall003}, ``knee-oa-classification: knee osteoarthritis grading on the
   {Kellgren--Lawrence} scale from {X-rays},'' GitHub repository,
@@ -108,11 +128,6 @@ R.~K. Jain, P.~K. Sharma, S.~Gaj, A.~Sur, and P.~Ghosh, ``Knee osteoarthritis
 S.~Gidaris, P.~Singh, and N.~Komodakis, ``Unsupervised representation learning
   by predicting image rotations,'' in \emph{Proc. Int. Conf. Learn. Represent.
   (ICLR)}, 2018, arXiv:1803.07728.
-
-\bibitem{Northcutt2021}
-C.~Northcutt, L.~Jiang, and I.~Chuang, ``Confident learning: estimating
-  uncertainty in dataset labels,'' \emph{J. Artif. Intell. Res.}, vol.~70, pp.
-  1373--1411, 2021, doi: 10.1613/jair.1.12125.
 
 \bibitem{Ioffe2015}
 S.~Ioffe and C.~Szegedy, ``Batch normalization: accelerating deep network
