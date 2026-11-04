@@ -38,3 +38,12 @@ Regenerate the results numbers with `python paper/scripts/make_v3_assets.py`; it
 | SAM-Swin 78.80% | none found | UNVERIFIABLE, not in paper |
 | DINOv2 ViT-B/14 attn, 280 px, 3 seeds: raw acc 71.50%, CI 69.32--73.67, QWK 0.8764, macro-F1 0.7367, bal. acc 0.7419; tuned acc 72.58% (not headline) | `results/kaggle_runs/dinov2_attn_280_3seed/metrics.json` (from user's Kaggle results.zip, run log in the notebook output) | OK |
 | DINOv2 vs ConvNeXt-S McNemar p 0.19; equal-weight ensembles 72.89% (3 models, p 0.92 vs ConvNeXt), 71.80% (ConvNeXt+DINOv2) | `paper/trace/dinov2_output.txt` via `paper/scripts/dinov2_assets.py` | OK |
+
+## Added 2026-11-04 (Step 3 literature check; details in paper/LITERATURE_CHECK.md)
+
+| Paper number | Source | Status |
+|---|---|---|
+| P(true KL left = right) 0.531, within 1 grade 0.821; model acc 78.1% (both knees same grade) / 66.8% (different); both wrong 9.8% vs 7.4% independent; 193 of 451 errors would match the other knee's true grade | `paper/trace/contralateral_descriptive_output.txt` via `paper/scripts/contralateral_descriptive.py` (ConvNeXt-S 3-seed `preds_test.csv`, test only, exploratory) | OK, not for the paper headline |
+| Image-split vs participant-split effect +0.48 raw / +0.91 tuned (67.27/66.18 vs 67.75/67.09) | `results/kaggle_runs/baseline224/metrics.json`, `results/kaggle_runs/participant_split/metrics.json` | OK (2 seeds, scratch ResNet, within CI +-2.2) |
+| Alkhatatbeh 2026: patient-wise split, 70.3-70.4%, QWK 0.881, '10-20 pt overestimate' claim | PMC12988769 / doi 10.1111/nyas.70254, search snippets only | external, SNIPPET, not read in full |
+| Dual-Stream Wavelet Network fixed Haar 72.8% | doi 10.3390/fi18060304, snippet | external, SNIPPET |
