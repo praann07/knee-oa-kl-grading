@@ -8,6 +8,7 @@
 # ============================== CONFIG (the only cell you edit) ==============================
 EXP_NAME = "participant_split"     # first run = Gate A. Other arms, pick one per run:
 # baseline224 | clahe | stretch | img320 | balanced_sampler | ordinal_heavy | participant_split | pretrained_r50 | pretrained_r50_wavelet
+# convnext_s | convnext_s_wavelet | effnet_v2s | dinov2_attn (DINOv2 ViT + attention pooling) | dinov2_cls (same ViT, CLS + mean-patch head: control)
 SEEDS = [43, 44]                   # paper seeds were 43-46; 2 seeds per arm for screening
 SMOKE_TEST = True                  # True = 1 epoch, small subset, PASS/FAIL per stage. Set False for the real run.
 EP_FT = 80                         # fine-tuning epochs (scratch arms)
@@ -18,6 +19,14 @@ CNX_BATCH = 16                     # ConvNeXt batch size (448 px does not fit 32
 EP_FT_EFFNET = 12                  # fine-tuning epochs (EfficientNetV2-S arm; ConvNeXt overfit after ~epoch 9)
 EFF_IMG = 448                      # EfficientNetV2-S input size
 EFF_BATCH = 16                     # EfficientNetV2-S batch size
+EP_FT_VIT = 12                     # DINOv2 ViT-B/14 fine-tuning epochs
+VIT_IMG = 280                      # ViT input size, a multiple of 14 (280 = 20x20 = 400 patch tokens). 224 = faster, 336 = slower.
+VIT_BATCH = 16                     # ViT batch size
+VIT_LR = 1e-4                      # learning rate of the top transformer block (lower blocks get VIT_LLRD^depth of it)
+VIT_LLRD = 0.8                     # layer-wise learning-rate decay: block i gets VIT_LR * VIT_LLRD^(12 - i)
+VIT_QUERIES = 8                    # learned attention-pooling queries
+VIT_DROP_PATH = 0.0                # stochastic depth. MUST stay 0: even 0.02 changes the pretrained DINOv2 features (cosine 0.81 train vs eval), 0.1 destroys them (0.24)
+VIT_MODEL = "facebook/dinov2-base" # Hugging Face id (needs Internet ON), or add a DINOv2 folder as a Kaggle input
 EP_SSL = 15                        # rotation pretext epochs (scratch arms only)
 BATCH = 32
 SEED = 42                          # split seed (kept from v5)
@@ -59,6 +68,8 @@ ARMS = {
     "convnext_s":         dict(split="participant", arch="convnext",   preproc="none",    img=CNX_IMG, sampler="loss", gamma=2.0, ord_lambda=0.05, wavelet=False),
     "convnext_s_wavelet": dict(split="participant", arch="convnext",   preproc="none",    img=CNX_IMG, sampler="loss", gamma=2.0, ord_lambda=0.05, wavelet=True),
     "effnet_v2s":         dict(split="participant", arch="effnet",     preproc="none",    img=EFF_IMG, sampler="loss", gamma=2.0, ord_lambda=0.05, wavelet=False),
+    "dinov2_attn":        dict(split="participant", arch="vit",        preproc="none",    img=VIT_IMG, sampler="loss", gamma=2.0, ord_lambda=0.05, wavelet=False, pool="attn"),
+    "dinov2_cls":         dict(split="participant", arch="vit",        preproc="none",    img=VIT_IMG, sampler="loss", gamma=2.0, ord_lambda=0.05, wavelet=False, pool="cls"),
 }
 assert EXP_NAME in ARMS, f"EXP_NAME must be one of {list(ARMS)}"
 EXP = ARMS[EXP_NAME]
@@ -76,9 +87,11 @@ OUT = Path(KNEE_OUT_DIR or ("/kaggle/working" if Path("/kaggle/working").exists(
 CK, RES = OUT / "ckpt", OUT / "results"
 CK.mkdir(parents=True, exist_ok=True); RES.mkdir(parents=True, exist_ok=True)
 IMG = EXP["img"]
-MODERN = ("convnext", "effnet")                              # high-resolution fp16 arms
-EPOCHS = (1 if SMOKE_TEST else {"pretrained": EP_FT_PRETRAINED, "convnext": EP_FT_CONVNEXT, "effnet": EP_FT_EFFNET}.get(EXP["arch"], EP_FT))
-BS = {"convnext": CNX_BATCH, "effnet": EFF_BATCH}.get(EXP["arch"], BATCH)   # training batch size
+MODERN = ("convnext", "effnet", "vit")                       # high-resolution fp16 arms
+EPOCHS = (1 if SMOKE_TEST else {"pretrained": EP_FT_PRETRAINED, "convnext": EP_FT_CONVNEXT, "effnet": EP_FT_EFFNET, "vit": EP_FT_VIT}.get(EXP["arch"], EP_FT))
+BS = {"convnext": CNX_BATCH, "effnet": EFF_BATCH, "vit": VIT_BATCH}.get(EXP["arch"], BATCH)   # training batch size
+if EXP["arch"] == "vit":
+    assert IMG % 14 == 0, "VIT_IMG must be a multiple of 14 (DINOv2 patch size)"
 AMP = EXP["arch"] in MODERN and DEVICE.type == "cuda"        # fp16 autocast, ConvNeXt / EfficientNet arms only (older arms unchanged)
 SSL_EPOCHS = 1 if SMOKE_TEST else EP_SSL
 RUN_SEEDS = SEEDS[:1] if SMOKE_TEST else SEEDS
@@ -340,9 +353,108 @@ class EffNetNet(nn.Module):
         z = F.adaptive_avg_pool2d(self.features(x), 1)
         return self.head(torch.flatten(z, 1))
 
+def load_dinov2():
+    """DINOv2 ViT-B/14, self-supervised on 142M images (no labels). Needs Internet ON, or a DINOv2 folder added as a Kaggle input."""
+    try:
+        from transformers import Dinov2Config, Dinov2Model
+    except Exception as e:
+        raise RuntimeError(f"the transformers package is needed for the ViT arms ({e!r})")
+    src = VIT_MODEL
+    if ON_KAGGLE:
+        for dp, dns, fns in os.walk("/kaggle/input"):
+            if "config.json" in fns and "dinov2" in dp.lower():
+                src = dp; break
+    try:
+        return Dinov2Model.from_pretrained(src, drop_path_rate=VIT_DROP_PATH), f"transformers from_pretrained {src} (DINOv2 ViT-B/14)"
+    except Exception as e:
+        return Dinov2Model(Dinov2Config(drop_path_rate=VIT_DROP_PATH)), f"NOT PRETRAINED ({type(e).__name__}); structure test only, results from this arm are INVALID"
+
+class AttnPool(nn.Module):
+    """K learned queries cross-attend over the patch tokens (CLS excluded), so the network chooses which image regions
+    (joint-space gap, bone margins / osteophytes) feed the classifier. The attention weights can be drawn as maps."""
+    def __init__(self, d, k, heads=8):
+        super().__init__()
+        self.q = nn.Parameter(torch.empty(1, k, d)); nn.init.trunc_normal_(self.q, std=0.02)
+        self.attn = nn.MultiheadAttention(d, heads, batch_first=True)
+        self.norm = nn.LayerNorm(d)
+    def forward(self, tok, need=False):
+        out, w = self.attn(self.q.expand(tok.size(0), -1, -1), tok, tok, need_weights=need, average_attn_weights=True)
+        return self.norm(out), w                     # (B,K,D), (B,K,N) or None
+
+class DinoNet(nn.Module):
+    def __init__(self, base, pool="attn", k=VIT_QUERIES):
+        super().__init__()
+        self.vit, self.pool = base, pool
+        d = base.config.hidden_size
+        if pool == "attn":
+            self.apool = AttnPool(d, k)
+            self.head = nn.Sequential(nn.Dropout(0.4), nn.Linear(d * (k + 1), NC))      # CLS + K attention-pooled vectors
+        else:
+            self.head = nn.Sequential(nn.Dropout(0.4), nn.Linear(d * 2, NC))            # CLS + mean patch token (DINOv2 linear-probe recipe)
+    def forward(self, x, return_attn=False):
+        h = self.vit(pixel_values=x).last_hidden_state
+        cls, tok = h[:, 0], h[:, 1:]
+        w = None
+        if self.pool == "attn":
+            z, w = self.apool(tok, need=return_attn)
+            feat = torch.cat([cls, z.flatten(1)], 1)
+        else:
+            feat = torch.cat([cls, tok.mean(1)], 1)
+        logits = self.head(feat)
+        return (logits, w) if return_attn else logits
+
+def vit_param_groups(model, lr_top, decay, head_lr=1e-3, wd=2e-2):
+    """Layer-wise learning-rate decay (block i of L gets lr_top * decay^(L-i)); no weight decay on norms, biases, tokens."""
+    L = model.vit.config.num_hidden_layers
+    def layer_id(n):
+        if n.startswith("vit.embeddings"):
+            return 0
+        m = re.match(r"vit\.encoder\.layer\.(\d+)\.", n)
+        return int(m.group(1)) + 1 if m else L + 1           # the final layernorm sits at the top
+    groups = {}
+    for n, p in model.named_parameters():
+        if n.startswith(("head", "apool")):
+            key, lr = "head", head_lr
+        else:
+            lid = layer_id(n); key, lr = f"L{lid}", lr_top * decay ** (L + 1 - lid)
+        nowd = p.ndim <= 1 or n.endswith(("cls_token", "position_embeddings", "mask_token", "apool.q"))
+        g = groups.setdefault((key, nowd), {"params": [], "lr": lr, "weight_decay": 0.0 if nowd else wd})
+        g["params"].append(p)
+    return list(groups.values())
+
+@torch.no_grad()
+def save_attention_maps(model, X_t, y_np, out_png, per_grade=2):
+    """Draw where the attention-pooling queries look, for a fixed set of test images (2 per grade). Saved next to the metrics."""
+    import matplotlib; matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    model.eval(); g = IMG // 14
+    rng = np.random.default_rng(0); picks = []
+    for c in range(NC):
+        idx = np.where(y_np == c)[0]
+        if len(idx):
+            picks += [int(i) for i in rng.choice(idx, size=min(per_grade, len(idx)), replace=False)]
+    xb = to_input(X_t[torch.as_tensor(picks, device=DEVICE)], "vit")
+    with torch.autocast("cuda", dtype=torch.float16, enabled=(AMP and DEVICE.type == "cuda")):
+        lo, w = model(xb, return_attn=True)
+    pred = lo.float().argmax(1).cpu().numpy()
+    w = w.float().mean(1).reshape(len(picks), 1, g, g)                                  # mean over the K queries
+    w = F.interpolate(w, size=(IMG, IMG), mode="bilinear", align_corners=False)[:, 0].cpu().numpy()
+    fig, ax = plt.subplots(2, len(picks), figsize=(1.9 * len(picks), 4.0), dpi=150)
+    for j, i in enumerate(picks):
+        img = X_t[i].cpu().numpy(); m = w[j]; m = (m - m.min()) / (m.max() - m.min() + 1e-9)
+        ax[0, j].imshow(img, cmap="gray"); ax[0, j].set_title(f"true G{int(y_np[i])} / pred G{int(pred[j])}", fontsize=7)
+        ax[1, j].imshow(img, cmap="gray"); ax[1, j].imshow(m, cmap="jet", alpha=0.45)
+        ax[0, j].axis("off"); ax[1, j].axis("off")
+    fig.suptitle("DINOv2 attention-pooling maps (mean over queries), test images", fontsize=8)
+    fig.tight_layout(); fig.savefig(out_png); plt.close(fig)
+    return picks
+
 def build_model(arm):
     if arm["arch"] == "scratch":
         return ScratchNet(), "from scratch"
+    if arm["arch"] == "vit":
+        base, src = load_dinov2()
+        return DinoNet(base, arm.get("pool", "attn")), src
     if arm["arch"] == "effnet":
         base, src = load_imagenet_effnet_v2s()
         return EffNetNet(base), src
@@ -359,7 +471,7 @@ def param_groups(model):
             groups["wavelet"].append(p)
         elif "fuse" in n:
             groups["fusion"].append(p)
-        elif n.startswith(("classifier", "head")):
+        elif n.startswith(("classifier", "head", "apool")):
             groups["head"].append(p)
         elif n.startswith("rot_head"):
             continue                                 # rotation head is used only in pre-training, never in fine-tuning
@@ -374,7 +486,9 @@ stage("model builds", True, f"{EXP['arch']} | wavelet={EXP['wavelet']} | params 
 print(f"[weights] {weight_source}")
 if EXP["arch"] in ("pretrained",) + MODERN:
     stage("pretrained weights loaded", "NOT PRETRAINED" not in weight_source,
-          "" if "NOT PRETRAINED" not in weight_source else "turn Internet on in the notebook settings (weights are downloaded from torchvision)")
+          "" if "NOT PRETRAINED" not in weight_source else "turn Internet on in the notebook settings (weights are downloaded from torchvision / Hugging Face)")
+    if "NOT PRETRAINED" in weight_source and not SMOKE_TEST:
+        raise RuntimeError("Pretrained weights could not be loaded. Turn Internet ON (Settings > Internet) and run again; training an unpretrained model wastes the session.")
 model_probe = model_probe.to(DEVICE).train()
 xb = torch.rand(4, 3, IMG, IMG, device=DEVICE)
 out = model_probe(xb)
@@ -516,7 +630,10 @@ def train_seed(seed, Xtr_t, ytr_t, Xva_t, yva_np, cw, sw_t, ssl_state):
         scaler = torch.amp.GradScaler("cuda", enabled=AMP)
     except (AttributeError, TypeError):
         scaler = torch.cuda.amp.GradScaler(enabled=AMP)
-    opt = torch.optim.AdamW([{"params": plist, "lr": lr_of.get(g, 1e-3)} for g, plist in groups.items()], weight_decay=2e-2)
+    if EXP["arch"] == "vit":
+        opt = torch.optim.AdamW(vit_param_groups(model, VIT_LR, VIT_LLRD))
+    else:
+        opt = torch.optim.AdamW([{"params": plist, "lr": lr_of.get(g, 1e-3)} for g, plist in groups.items()], weight_decay=2e-2)
     base_lrs = [pg["lr"] for pg in opt.param_groups]
     ck = CK / f"{EXP_NAME}_s{seed}{'_smoke' if SMOKE_TEST else ''}.pt"
     best_path = CK / f"{EXP_NAME}_s{seed}_best{'_smoke' if SMOKE_TEST else ''}.pt"
@@ -604,6 +721,12 @@ def run_arm():
         model, hist, best = train_seed(seed, Xtr_t, ytr_t, Xva_t, yva_np, cw, torch.tensor(sw_np, device=DEVICE), ssl_state)
         P_val.append(predict(model, Xva_t, EXP["arch"])); P_te.append(predict(model, Xte_t, EXP["arch"]))
         hists[seed] = hist; bests[seed] = best
+        if EXP["arch"] == "vit" and EXP.get("pool") == "attn" and seed == RUN_SEEDS[0]:
+            try:
+                save_attention_maps(model, Xte_t, yte, arm_dir / "attn_maps.png")
+                stage("attention maps saved", (arm_dir / "attn_maps.png").exists(), str(arm_dir / "attn_maps.png"))
+            except Exception as e:
+                stage("attention maps saved", False, repr(e))
         del model; torch.cuda.empty_cache() if DEVICE.type == "cuda" else None
     return finish_arm(arm_dir, P_val, P_te, yva_np, bests, hists, weight_source)
 
