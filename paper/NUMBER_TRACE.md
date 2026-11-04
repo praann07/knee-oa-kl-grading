@@ -36,4 +36,5 @@ Regenerate the results numbers with `python paper/scripts/make_v3_assets.py`; it
 | VL-OrdinalFormer 70.29% (own table 4: 69.80) | arXiv 2601.00879 | external, preprint, UNCLEAR (not in paper yet) |
 | AGE-Net ACC 78.39%, QWK 0.9017 | arXiv 2601.17336 v3 Table 3, html read 2026-11-04; own patient-level split 2,891/619/620 patients | external, NOT COMPARABLE to the official test; paper.tex already cites it only for its own split |
 | SAM-Swin 78.80% | none found | UNVERIFIABLE, not in paper |
-
+| DINOv2 ViT-B/14 attn, 280 px, 3 seeds: raw acc 71.50%, CI 69.32--73.67, QWK 0.8764, macro-F1 0.7367, bal. acc 0.7419; tuned acc 72.58% (not headline) | `results/kaggle_runs/dinov2_attn_280_3seed/metrics.json` (from user's Kaggle results.zip, run log in the notebook output) | OK |
+| DINOv2 vs ConvNeXt-S McNemar p 0.19; equal-weight ensembles 72.89% (3 models, p 0.92 vs ConvNeXt), 71.80% (ConvNeXt+DINOv2) | `paper/trace/dinov2_output.txt` via `paper/scripts/dinov2_assets.py` | OK |

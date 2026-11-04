@@ -17,9 +17,13 @@ Labels:
 | ConvNeXt-S, 448 px, 3 seeds | **72.77%** | 70.53-74.94 | 0.884 | CLEAN: participant-grouped split, ckpt and weights chosen on val | `results/kaggle_runs/convnext_s_448_3seed/metrics.json` `test_raw` |
 | EfficientNetV2-S, 448 px, 3 seeds | 72.16% | 69.99-74.52 | 0.880 | CLEAN | `results/kaggle_runs/effnet_v2s_448_3seed/metrics.json` `test_raw` |
 | Ensemble of the two, equal weights | 72.95% | 70.71-75.12 | 0.884 | CLEAN: no weight search (equal weights) | `paper/scripts/make_v3_assets.py` (reads both arms' `preds_test.csv`) |
+| DINOv2 ViT-B/14 (attention pooling), 280 px, 3 seeds | 71.50% | 69.32-73.67 | 0.876 | CLEAN: participant-grouped split, ckpt chosen on val; headline = raw | `results/kaggle_runs/dinov2_attn_280_3seed/metrics.json` `test_raw` |
+| Equal-weight ensemble ConvNeXt-S + EffNetV2-S + DINOv2 | 72.89% | 70.7-75.1 | 0.887 | CLEAN: pre-declared equal weights, not chosen by test accuracy | `paper/scripts/dinov2_assets.py` -> `paper/trace/dinov2_output.txt` |
+| Equal-weight ensemble ConvNeXt-S + DINOv2 | 71.80% | 69.6-74.0 | 0.884 | CLEAN (pre-declared) | same |
 
 Ensemble vs ConvNeXt-S alone: McNemar p = 0.82 (40 vs 37 discordant). Vs EfficientNetV2-S alone: p = 0.20. The ensemble gain is not significant.
-Bias-tuned variants (bias fitted on val) were slightly worse for both models, so the headline is `test_raw`.
+Bias-tuned variants (bias fitted on val) were slightly worse for ConvNeXt-S and EfficientNetV2-S and higher for DINOv2 (72.58% vs 71.50% raw). The headline stays `test_raw` for all arms, fixed before the DINOv2 run; the tuned DINOv2 figure is not used because it is higher on test.
+DINOv2 vs ConvNeXt-S: McNemar p = 0.19 (106 vs 127 discordant), no difference. Three-model equal-weight ensemble vs ConvNeXt-S: p = 0.92. DINOv2 was still improving slowly at epoch 12 (validation kappa 0.849-0.858 vs about 0.853-0.860 for ConvNeXt-S), so its number is not a converged ceiling for that backbone.
 
 ## B. Published numbers on the same test set
 
