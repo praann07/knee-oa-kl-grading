@@ -19,7 +19,21 @@ Regenerate the results numbers with `python paper/scripts/make_v3_assets.py`; it
 | Epoch times 52 / 56 / 82 / 184 / 106 s | median `history[*].sec` of the table arms | FIXED (was 65 / 90 / 183, taken from the 2-seed runs) |
 | 737 of 867 (85.0%) validation images with other knee in training; 4,911 / 867 | paper/CROSS_EXAM.md line 36 (reproduced from file names) | OK |
 | 828 test participants, 0 shared with train | paper/CROSS_EXAM.md lines 27-28 | OK |
-| Participant split 4,814 / 964 images, 2,407 / 482 participants | sums match 5,778 images / 2,889 IDs (CROSS_EXAM line 27); no saved split log | NO FILE |
+| Participant split 4,814 / 964 images, 2,407 / 482 participants | `paper/trace/participant_split_log.txt` (copied from the Kaggle cell output; sums match 5,778 images / 2,889 IDs, CROSS_EXAM line 27) | OK |
 | Scratch ResNet 5,309,765 parameters | paper/NOTES.md line 41 (paper/scripts/params.py) | OK |
 | Earlier report 65.67% / 65.94% | stated as unverifiable in the paper itself | NO FILE (by design) |
 | 595 M, kappa 0.56, 66.71%/0.83, 69.7%/0.344, 70.2%, 71.74%/0.311, 71.86%, 66.36%/82.07%, 76.93%/0.7665, 76.3% (71.6--80.8), 0.644/0.753 | cited papers | external |
+
+## Added 2026-11-04 (competitor rows and Pi code check; details in paper/FAIR_SOTA_TABLE.md)
+
+| Paper number | Source | Status |
+|---|---|---|
+| Pi code: combinations scored on `test_correct.csv`; folds `StratifiedKFold` on labels; no participant id in `make_csv.py` | raw files of github.com/sunwxxpi/Knee-KL-Grade-Classification, commit 460ba09 (`OAI-KL/ensemble_combinations.py`, `main.py`, `main_optuna.py`, `make_csv.py`), read 2026-11-04; recorded in `paper/BENCHMARK_PROTOCOL.md` | OK (file read); `write_performance.py` not read |
+| Pi 76.93% / F1 0.7665 (six models, mix voting) | Pi et al. 2023 abstract and Table 6 via earlier web fetch; full text not re-read | external, TEST-TUNED, number not re-read |
+| Pi 74.21% at 224 px | none | UNVERIFIED, not in paper |
+| KneeXNeT 0.70 single / 0.72 ensemble | arXiv 2412.07526 | external, protocol UNCLEAR (not in paper yet) |
+| Sekhri et al. Swin 70.17% | arXiv 2307.04442 Table 3 | external, protocol UNCLEAR (not in paper yet) |
+| VL-OrdinalFormer 70.29% (own table 4: 69.80) | arXiv 2601.00879 | external, preprint, UNCLEAR (not in paper yet) |
+| AGE-Net ACC 78.39%, QWK 0.9017 | arXiv 2601.17336 v3 Table 3, html read 2026-11-04; own patient-level split 2,891/619/620 patients | external, NOT COMPARABLE to the official test; paper.tex already cites it only for its own split |
+| SAM-Swin 78.80% | none found | UNVERIFIABLE, not in paper |
+

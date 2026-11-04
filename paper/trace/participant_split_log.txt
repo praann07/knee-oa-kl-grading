@@ -1,0 +1,9 @@
+Source: stdout of cell 6 of the Kaggle run of kaggle_ablation/KNEE_OA_DINOV2_3SEED_RUN.ipynb,
+saved by the user as Downloads/notebookcac70d53ce (1).ipynb (outputs only through cell 8; no training output).
+Copied verbatim 2026-11-04. Dataset: /kaggle/input/datasets/shashwatwork/knee-osteoarthritis-dataset-with-severity (train 5778, test 1656).
+Participant IDs are the 7-digit prefix of the file name (e.g. 9003175L.png); every ID has exactly 2 images (left and right knee).
+
+[PASS] participant IDs parsed | train IDs 2889 | test IDs 828
+[PASS] train/test participant overlap = 0 | shared IDs 0 (smoke subsets may differ)
+[split] participant | train 4814 imgs / 2407 IDs | val 964 imgs / 482 IDs | train-val shared IDs 0 | val images whose other knee is in train: 0.0%
+[PASS] split sizes non-empty | train 4814 val 964

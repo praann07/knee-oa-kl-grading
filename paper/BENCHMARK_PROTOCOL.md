@@ -14,7 +14,7 @@ Method: pages were read through WebFetch, which returned quoted lines, not the r
 - UNVERIFIED: image-size choice ("two performance metrics", split unnamed) and Optuna tuning (main_optuna.py, score_auto.py were not read). https://github.com/sunwxxpi/Knee-KL-Grade-Classification/tree/HEAD/OAI-KL
 - UNVERIFIED: write_performance.py (final cross-combination pick) not read; the paper's code link is a different repo, RTOS-KGU/KLGrade, not read. https://pmc.ncbi.nlm.nih.gov/articles/PMC10739741/
 - Paper reports no ROI, cropping or localisation; only resizing, and it dropped flip, CLAHE and histogram variants. https://pmc.ncbi.nlm.nih.gov/articles/PMC10739741/
-- Check by hand in one minute: open OAI-KL/ensemble_combinations.py and confirm the test_correct.csv line.
+- VERIFIED 2026-11-04 by reading the raw files via the GitHub API (repo sunwxxpi/Knee-KL-Grade-Classification, commit 460ba09): ensemble_combinations.py reads ./KneeXray/test/test_correct.csv as the label source, calculate_performace() computes accuracy_score + macro f1_score against it for every combination of 2..8 models and each of hard/soft/mix voting, and the "best" save keeps the voting rule with the highest accuracy + macro F1. make_csv.py builds the CSV by globbing image files per grade folder, with no participant id. main.py and main_optuna.py both use StratifiedKFold(n_splits=k, shuffle=True, random_state=42) on train_dataset.get_labels(). Still unread: write_performance.py (final cross-combination pick), test_auto.py, score_auto.py.
 
 ## (b) Evidence found
 - (i) ROI or joint-space cropping: no OAI or Chen/Mendeley run with the same backbone on full image vs crop, with numbers, was found. Chen/Mendeley data link: https://data.mendeley.com/datasets/56rmx5bjcr/1 (from the Pi paper).
