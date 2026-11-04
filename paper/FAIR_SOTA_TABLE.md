@@ -21,6 +21,8 @@ Labels:
 | Equal-weight ensemble ConvNeXt-S + EffNetV2-S + DINOv2 | 72.89% | 70.7-75.1 | 0.887 | CLEAN: pre-declared equal weights, not chosen by test accuracy | `paper/scripts/dinov2_assets.py` -> `paper/trace/dinov2_output.txt` |
 | Equal-weight ensemble ConvNeXt-S + DINOv2 | 71.80% | 69.6-74.0 | 0.884 | CLEAN (pre-declared) | same |
 
+What "3 seeds" means: every `3 seeds` row is ONE ensemble, not a mean of single runs. Each seed's softmax probabilities are averaged over the image and its horizontal flip (flip TTA), then the three seeds are combined by a weighted average of probabilities (weights proportional to best validation kappa, e.g. ConvNeXt-S 0.3343 / 0.3341 / 0.3316). Not a logit average. Code: `kaggle_ablation/KNEE_OA_FINAL_RUN.py` `predict()` and `finish_arm()`; weights in `metrics.json` `ensemble_weights`; text in `paper/paper.tex` line 136. Per-seed test accuracies were not saved, so no mean-of-singles figure exists.
+
 Ensemble vs ConvNeXt-S alone: McNemar p = 0.82 (40 vs 37 discordant). Vs EfficientNetV2-S alone: p = 0.20. The ensemble gain is not significant.
 Bias-tuned variants (bias fitted on val) were slightly worse for ConvNeXt-S and EfficientNetV2-S and higher for DINOv2 (72.58% vs 71.50% raw). The headline stays `test_raw` for all arms, fixed before the DINOv2 run; the tuned DINOv2 figure is not used because it is higher on test.
 DINOv2 vs ConvNeXt-S: McNemar p = 0.19 (106 vs 127 discordant), no difference. Three-model equal-weight ensemble vs ConvNeXt-S: p = 0.92. DINOv2 was still improving slowly at epoch 12 (validation kappa 0.849-0.858 vs about 0.853-0.860 for ConvNeXt-S), so its number is not a converged ceiling for that backbone.
