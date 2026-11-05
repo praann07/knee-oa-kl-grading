@@ -139,3 +139,22 @@ for i, c in enumerate(cells):
 out_nb = HERE / "KNEE_OA_PUSH_RUN.ipynb"
 out_nb.write_text(json.dumps(nb, indent=1), encoding="utf8")
 print("wrote", out_nb, "cells:", len(cells))
+
+
+# ---- full-run variants: identical, but SMOKE_TEST = False (what you upload after the smoke test passed) ------------------
+NL = chr(10)
+OLD, NEW = NL + "SMOKE_TEST = True ", NL + "SMOKE_TEST = False"
+assert src.count(OLD) == 1
+full = src.replace(OLD, NEW)
+compile(full, "KNEE_OA_PUSH_RUN_FULL.py", "exec")
+(HERE / "KNEE_OA_PUSH_RUN_FULL.py").write_text(full, encoding="utf8")
+hits = 0
+for c in nb["cells"]:
+    if c["cell_type"] == "code":
+        t = "".join(c["source"])
+        if OLD in t:
+            c["source"] = t.replace(OLD, NEW, 1).splitlines(keepends=True)
+            hits += 1
+assert hits == 1
+(HERE / "KNEE_OA_PUSH_RUN_FULL.ipynb").write_text(json.dumps(nb, indent=1), encoding="utf8")
+print("wrote KNEE_OA_PUSH_RUN_FULL.py / .ipynb (SMOKE_TEST = False)")
