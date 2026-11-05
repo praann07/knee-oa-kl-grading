@@ -6,10 +6,11 @@
 
 # %%
 # ============================== CONFIG (the only cell you edit) ==============================
-EXP_NAME = "convnext_s22k"     # first run = Gate A. Other arms, pick one per run:
+EXP_NAME = "convnext_s22k"     # PICK ONE ARM PER KAGGLE SESSION: convnext_s22k | dinov2_attn_long | convnextv2_b22k | swin_b22k | convnext_b22k
+# (optional re-runs that also save probs.npz: convnext_s | effnet_v2s | dinov2_attn). Older arms, for reference:
 # baseline224 | clahe | stretch | img320 | balanced_sampler | ordinal_heavy | participant_split | pretrained_r50 | pretrained_r50_wavelet
 # convnext_s | convnext_s_wavelet | effnet_v2s | dinov2_attn (DINOv2 ViT + attention pooling) | dinov2_cls (same ViT, CLS + mean-patch head: control)
-SEEDS = [43, 44, 45]                   # paper seeds were 43-46; 2 seeds per arm for screening
+SEEDS = [43, 44, 45]               # the same three seeds as the audited ConvNeXt-S / EfficientNet / DINOv2 runs
 SMOKE_TEST = True                  # True = 1 epoch, small subset, PASS/FAIL per stage. Set False for the real run.
 EP_FT = 80                         # fine-tuning epochs (scratch arms)
 EP_FT_PRETRAINED = 25              # fine-tuning epochs (pretrained arms)
@@ -79,7 +80,7 @@ ARMS.update({
     "dinov2_attn_long":  dict(split="participant", arch="vit",  preproc="none", img=VIT_IMG, sampler="loss", gamma=2.0, ord_lambda=0.05, wavelet=False, pool="attn", epochs=25),
     # same recipe as convnext_s, only the pre-training changes (ImageNet-22k instead of ImageNet-1k): isolates pre-training
     "convnext_s22k":     dict(split="participant", arch="timm", preproc="none", img=CNX_IMG,  sampler="loss", gamma=2.0, ord_lambda=0.05, wavelet=False, lr=1e-4,
-                              timm_names=["convnext_small.fb_in22k_ft_in1k_384", "convnext_small.fb_in22k_ft_in1k"], batch=CNX_BATCH),
+                              timm_names=["convnext_small.fb_in22k_ft_in1k_384", "convnext_small.fb_in22k_ft_in1k"], batch=CNX_BATCH, epochs=20),   # 20 epochs = same as convnext_s
     "convnext_b22k":     dict(split="participant", arch="timm", preproc="none", img=TIMM_IMG, sampler="loss", gamma=2.0, ord_lambda=0.05, wavelet=False, lr=1e-4,
                               timm_names=["convnext_base.fb_in22k_ft_in1k_384", "convnext_base.fb_in22k_ft_in1k"]),
     "convnextv2_b22k":   dict(split="participant", arch="timm", preproc="none", img=TIMM_IMG, sampler="loss", gamma=2.0, ord_lambda=0.05, wavelet=False, lr=1e-4,
@@ -467,7 +468,13 @@ def save_attention_maps(model, X_t, y_np, out_png, per_grade=2):
 
 def load_timm_backbone(names):
     """Try each timm name in turn. Needs Internet ON (weights come from the Hugging Face hub)."""
-    import timm
+    try:
+        import timm
+    except ImportError:
+        import subprocess
+        subprocess.run([sys.executable, "-m", "pip", "install", "-q", "timm"], check=True)
+        import timm
+    print(f"  [timm] version {timm.__version__}")
     for name in names:
         try:
             m = timm.create_model(name, pretrained=True, num_classes=0, drop_path_rate=0.2)

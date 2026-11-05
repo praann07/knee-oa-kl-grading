@@ -6,7 +6,7 @@ split (the published 76.93% and 78.39% numbers do one of those). This run is the
 it gives.
 
 Status: `KNEE_OA_PUSH_RUN.py` is generated from the audited `KNEE_OA_FINAL_RUN.py` and passes a syntax check.
-It has NOT been run on a GPU, and the timm arms have not been executed at all (timm is not installed locally).
+It has NOT been run on a GPU or with downloaded weights. Locally I only checked that all four timm backbones build, give 5 logits and receive gradients on every tensor (timm 1.0.31, random weights).
 Do the smoke test first. God stopped Kaggle/accuracy runs earlier; get a go-ahead before spending quota.
 
 ## Run order (one arm per Kaggle session, free T4, Internet ON)
@@ -19,7 +19,7 @@ Upload `KNEE_OA_PUSH_RUN.ipynb` (or paste `KNEE_OA_PUSH_RUN.py`). Add the datase
 
 | # | EXP_NAME | what it tests | est. time (T4, 3 seeds) |
 |---|---|---|---|
-| 1 | `convnext_s22k` | same recipe as the 72.77% arm, only ImageNet-22k pre-training | ~3 h |
+| 1 | `convnext_s22k` | same recipe as the 72.77% arm (448 px, 20 epochs), only ImageNet-22k pre-training | ~3.2 h |
 | 2 | `dinov2_attn_long` | DINOv2 for 25 epochs instead of 12 | ~2.4 h |
 | 3 | `convnextv2_b22k` | ConvNeXt-V2-Base 384 px | ~3-4 h |
 | 4 | `swin_b22k` | Swin-Base 384 px | ~3-4 h |

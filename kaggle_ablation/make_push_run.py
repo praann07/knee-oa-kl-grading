@@ -28,8 +28,11 @@ def rep(old, new):
 # ---- 1. run header: new default arm, three seeds, new title -------------------------------------------------------
 rep("# # Knee OA KL grading: final ablation run (Kaggle)",
     "# # Knee OA KL grading: PUSH run (Kaggle): longer DINOv2 and ImageNet-22k backbones, validation-only selection")
-rep('EXP_NAME = "participant_split"', 'EXP_NAME = "convnext_s22k"')
-rep("SEEDS = [43, 44]", "SEEDS = [43, 44, 45]")
+rep('EXP_NAME = "participant_split"     # first run = Gate A. Other arms, pick one per run:',
+    'EXP_NAME = "convnext_s22k"     # PICK ONE ARM PER KAGGLE SESSION: convnext_s22k | dinov2_attn_long | convnextv2_b22k | swin_b22k | convnext_b22k\n'
+    '# (optional re-runs that also save probs.npz: convnext_s | effnet_v2s | dinov2_attn). Older arms, for reference:')
+rep("SEEDS = [43, 44]                   # paper seeds were 43-46; 2 seeds per arm for screening",
+    "SEEDS = [43, 44, 45]               # the same three seeds as the audited ConvNeXt-S / EfficientNet / DINOv2 runs")
 
 # ---- 2. timm config (inserted before the SSL epochs line) ---------------------------------------------------------
 rep("EP_SSL = 15", '''EP_FT_TIMM = 12                    # epochs for the timm arms (ConvNeXt-S/B/V2-B, Swin-B)
@@ -43,7 +46,7 @@ rep("assert EXP_NAME in ARMS", '''ARMS.update({
     "dinov2_attn_long":  dict(split="participant", arch="vit",  preproc="none", img=VIT_IMG, sampler="loss", gamma=2.0, ord_lambda=0.05, wavelet=False, pool="attn", epochs=25),
     # same recipe as convnext_s, only the pre-training changes (ImageNet-22k instead of ImageNet-1k): isolates pre-training
     "convnext_s22k":     dict(split="participant", arch="timm", preproc="none", img=CNX_IMG,  sampler="loss", gamma=2.0, ord_lambda=0.05, wavelet=False, lr=1e-4,
-                              timm_names=["convnext_small.fb_in22k_ft_in1k_384", "convnext_small.fb_in22k_ft_in1k"], batch=CNX_BATCH),
+                              timm_names=["convnext_small.fb_in22k_ft_in1k_384", "convnext_small.fb_in22k_ft_in1k"], batch=CNX_BATCH, epochs=20),   # 20 epochs = same as convnext_s
     "convnext_b22k":     dict(split="participant", arch="timm", preproc="none", img=TIMM_IMG, sampler="loss", gamma=2.0, ord_lambda=0.05, wavelet=False, lr=1e-4,
                               timm_names=["convnext_base.fb_in22k_ft_in1k_384", "convnext_base.fb_in22k_ft_in1k"]),
     "convnextv2_b22k":   dict(split="participant", arch="timm", preproc="none", img=TIMM_IMG, sampler="loss", gamma=2.0, ord_lambda=0.05, wavelet=False, lr=1e-4,
@@ -65,7 +68,13 @@ rep('lr_of = {"backbone": {"pretrained": 1e-4, "convnext": 1e-4, "effnet": 3e-4}
 # ---- 5. the timm model and its loader ---------------------------------------------------------------------------
 rep("def build_model(arm):", '''def load_timm_backbone(names):
     """Try each timm name in turn. Needs Internet ON (weights come from the Hugging Face hub)."""
-    import timm
+    try:
+        import timm
+    except ImportError:
+        import subprocess
+        subprocess.run([sys.executable, "-m", "pip", "install", "-q", "timm"], check=True)
+        import timm
+    print(f"  [timm] version {timm.__version__}")
     for name in names:
         try:
             m = timm.create_model(name, pretrained=True, num_classes=0, drop_path_rate=0.2)
