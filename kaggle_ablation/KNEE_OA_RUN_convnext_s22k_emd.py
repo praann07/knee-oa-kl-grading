@@ -88,7 +88,10 @@ ARMS.update({
                               timm_names=["convnextv2_base.fcmae_ft_in22k_in1k_384", "convnextv2_base.fcmae_ft_in22k_in1k"]),
     "swin_b22k":         dict(split="participant", arch="timm", preproc="none", img=384,      sampler="loss", gamma=2.0, ord_lambda=0.05, wavelet=False, lr=5e-5,
                               timm_names=["swin_base_patch4_window12_384.ms_in22k_ft_in1k", "swin_base_patch4_window12_384"]),
-    # --- new single-change arms; each differs from its parent in exactly one setting ---
+})
+# --- single-change arms; each differs from its parent in exactly one setting. Second update() call on purpose:
+# --- a parent defined in the same dict literal is not yet in ARMS (this was a KeyError on Kaggle).
+ARMS.update({
     "convnext_s22k_llrd": dict(ARMS["convnext_s22k"], llrd=0.85),                                # layer-wise lr decay 0.85 across stem..stage4
     "convnext_s22k_emd":  dict(ARMS["convnext_s22k"], loss="emd", emd_ce=0.1, ord_lambda=0.0),   # squared earth-mover (CDF) loss + 0.1 hard CE
     "convnext_s22k_corn": dict(ARMS["convnext_s22k"], loss="corn", ord_lambda=0.0),              # CORN: 4 conditional binary heads
