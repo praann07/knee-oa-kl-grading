@@ -47,3 +47,22 @@ all arms. It writes `final_selection.json` and refuses to run again without `--f
 - If A is within the interval of the 72.77% row (McNemar p > 0.05), say there is no resolvable gain.
 - Do not add or drop arms after seeing test numbers. That would be test-set selection.
 - Do not write SOTA. Pi 2023 (76.93%) and AGE-Net (78.39%) remain non-comparable.
+
+## Extra single-change arms (added 2026-11-07, requested by the human)
+Each arm changes ONE thing against its parent. All use the same participant split, seeds 43-45, flip TTA and best-validation-kappa checkpoint.
+
+| Notebook | Parent | One change | Compare with |
+|---|---|---|---|
+| `KNEE_OA_RUN_convnext_s22k_llrd.ipynb` | `convnext_s22k` | layer-wise lr decay 0.85 (stem lowest, stage 4 = 1e-4, head 1e-3) | `convnext_s22k` re-run |
+| `KNEE_OA_RUN_convnext_s22k_emd.ipynb` | `convnext_s22k` | squared earth-mover (CDF) loss + 0.1 hard CE, replaces focal + (E[y]-y)^2; same 5-logit head | `convnext_s22k` re-run |
+| `KNEE_OA_RUN_convnext_s22k_corn.ipynb` | `convnext_s22k` | CORN loss, head Linear(768, 4); probabilities rebuilt as cumulative products of sigmoids | `convnext_s22k` re-run |
+| `KNEE_OA_RUN_convnext_s_wavelet_se.ipynb` | `convnext_s_wavelet` | squeeze-and-excitation channel gate on the wavelet branch (sees pooled spatial + wavelet features) before the gate; output layer starts near zero | `convnext_s` 72.77 (3 seeds) and `convnext_s_wavelet` 72.52 (1 seed) |
+
+Code: `new_arms_sections.py` (patches applied by `make_push_run.py`), `test_new_arms.py` (24 local checks, random weights, no GPU).
+`predict()` returns 5-class probabilities for every arm, so `metrics.json`, `probs.npz`, `preds_test.csv`, bias tuning and
+`select_on_val.py` need no change. Run time about 3.3 h per arm on a T4.
+
+Status: structure, losses and gradients are tested locally (CORN loss equals the `coral-pytorch` reference). No accuracy has been measured.
+SE, EMD and CORN are published components (Hu 2018; Hou 2016; Shi 2023). Their use in this pipeline is new to us, but that is not a
+publishable novelty claim until a literature check is done. The `convnext_s22k` 73.25% is a log-only number; compare these arms
+with the re-run that saves `probs.npz`.

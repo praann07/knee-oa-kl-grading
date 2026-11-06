@@ -30,6 +30,7 @@ rep("# # Knee OA KL grading: final ablation run (Kaggle)",
     "# # Knee OA KL grading: PUSH run (Kaggle): longer DINOv2 and ImageNet-22k backbones, validation-only selection")
 rep('EXP_NAME = "participant_split"     # first run = Gate A. Other arms, pick one per run:',
     'EXP_NAME = "convnext_s22k"     # PICK ONE ARM PER KAGGLE SESSION: convnext_s22k | dinov2_attn_long | convnextv2_b22k | swin_b22k | convnext_b22k\n'
+    '# NEW ARMS (validation-only selection): convnext_s22k_llrd | convnext_s22k_emd | convnext_s22k_corn | convnext_s_wavelet_se\n'
     '# (optional re-runs that also save probs.npz: convnext_s | effnet_v2s | dinov2_attn). Older arms, for reference:')
 rep("SEEDS = [43, 44]                   # paper seeds were 43-46; 2 seeds per arm for screening",
     "SEEDS = [43, 44, 45]               # the same three seeds as the audited ConvNeXt-S / EfficientNet / DINOv2 runs")
@@ -53,6 +54,11 @@ rep("assert EXP_NAME in ARMS", '''ARMS.update({
                               timm_names=["convnextv2_base.fcmae_ft_in22k_in1k_384", "convnextv2_base.fcmae_ft_in22k_in1k"]),
     "swin_b22k":         dict(split="participant", arch="timm", preproc="none", img=384,      sampler="loss", gamma=2.0, ord_lambda=0.05, wavelet=False, lr=5e-5,
                               timm_names=["swin_base_patch4_window12_384.ms_in22k_ft_in1k", "swin_base_patch4_window12_384"]),
+    # --- new single-change arms; each differs from its parent in exactly one setting ---
+    "convnext_s22k_llrd": dict(ARMS["convnext_s22k"], llrd=0.85),                                # layer-wise lr decay 0.85 across stem..stage4
+    "convnext_s22k_emd":  dict(ARMS["convnext_s22k"], loss="emd", emd_ce=0.1, ord_lambda=0.0),   # squared earth-mover (CDF) loss + 0.1 hard CE
+    "convnext_s22k_corn": dict(ARMS["convnext_s22k"], loss="corn", ord_lambda=0.0),              # CORN: 4 conditional binary heads
+    "convnext_s_wavelet_se": dict(ARMS["convnext_s_wavelet"], fusion="se"),                      # squeeze-excite on the wavelet branch before the gate
 })
 assert EXP_NAME in ARMS''')
 
@@ -92,17 +98,17 @@ rep("def build_model(arm):", '''def load_timm_backbone(names):
 
 class TimmNet(nn.Module):
     """Any timm backbone (pooled features) + the same dropout/linear head used for ConvNeXt-S."""
-    def __init__(self, body):
+    def __init__(self, body, n_out=NC):
         super().__init__()
         self.body = body
-        self.head = nn.Sequential(nn.Dropout(0.4), nn.Linear(body.num_features, NC))
+        self.head = nn.Sequential(nn.Dropout(0.4), nn.Linear(body.num_features, n_out))   # n_out = NC-1 for the CORN head
     def forward(self, x):
         return self.head(self.body(x))
 
 def build_model(arm):
     if arm["arch"] == "timm":
         body, src = load_timm_backbone(arm["timm_names"])
-        return TimmNet(body), src''')
+        return TimmNet(body, NC - 1 if arm.get("loss") == "corn" else NC), src''')
 
 # ---- 6. sanity: batch/epochs for timm printed in the header --------------------------------------------------------
 rep('print(f"EXP_NAME={EXP_NAME} {EXP} | SMOKE_TEST={SMOKE_TEST} | epochs={EPOCHS} | seeds={RUN_SEEDS}")',
@@ -116,6 +122,11 @@ rep('stage("results.zip written", zp.exists(), f"{zp} ({zp.stat().st_size/1e6:.2
     'print("==== RESULTS_ZIP_BASE64_BEGIN (if the session times out, decode this from the saved notebook with decode_zip_from_log.py) ====")\n'
     'print(chr(10).join(textwrap.wrap(_b64, 200)))\n'
     'print("==== RESULTS_ZIP_BASE64_END ====")')
+
+# ---- 8-11. extra arms: EMD / CORN loss, SE wavelet fusion, ConvNeXt LLRD (patches live in new_arms_sections.py) ---------
+_ns = {}
+exec(compile((HERE / "new_arms_sections.py").read_text(encoding="utf8"), "new_arms_sections.py", "exec"), _ns)
+_ns["apply"](rep)
 
 out_py = HERE / "KNEE_OA_PUSH_RUN.py"
 out_py.write_text(src, encoding="utf8")
@@ -171,7 +182,8 @@ print("wrote KNEE_OA_PUSH_RUN_FULL.py / .ipynb (SMOKE_TEST = False)")
 # ---- one ready-to-upload full-run notebook per arm (no editing needed on Kaggle) -------------------------------------
 EXP_OLD = 'EXP_NAME = "convnext_s22k"'
 assert full.count(EXP_OLD) == 1
-for arm in ["dinov2_attn_long", "convnextv2_b22k", "swin_b22k", "convnext_b22k"]:
+for arm in ["dinov2_attn_long", "convnextv2_b22k", "swin_b22k", "convnext_b22k",
+            "convnext_s22k_llrd", "convnext_s22k_emd", "convnext_s22k_corn", "convnext_s_wavelet_se"]:
     new = EXP_OLD.replace("convnext_s22k", arm)
     (HERE / f"KNEE_OA_RUN_{arm}.py").write_text(full.replace(EXP_OLD, new), encoding="utf8")
     nb2 = json.loads(json.dumps(nb))
