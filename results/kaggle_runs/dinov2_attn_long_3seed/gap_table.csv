@@ -1,0 +1,2 @@
+arm,split,arch,wavelet,raw_acc,tuned_acc,tuned_bal_acc,tuned_kappa,tuned_macro_f1,bias,smoke,weights
+dinov2_attn_long,participant,vit,False,0.7168,0.7222,0.7373,0.8726,0.7327,"[0.0, -0.1, 0.0, 0.0, 0.3]",False,transformers from_pretrained facebook/dinov2-base (DINOv2 ViT-B/14)

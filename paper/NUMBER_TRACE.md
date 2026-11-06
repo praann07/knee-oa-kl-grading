@@ -53,3 +53,9 @@ Regenerate the results numbers with `python paper/scripts/make_v3_assets.py`; it
 | Paper number | Source on disk | Status |
 |---|---|---|
 | ConvNeXt-S ImageNet-22k (timm, 448 px, 3 seeds) raw acc 0.7325, tuned 0.7295, tuned kappa 0.8862 | results/kaggle_runs/convnext_s22k_448_3seed/notebook_log.txt (printed log only) | LOG ONLY. results.zip lost to a Kaggle timeout: no metrics.json, probs.npz or predictions, so no CI and no McNemar. Dataset mount was tommyngx/kneeoa (same counts). Not for use as a headline until reproduced with saved predictions. Difference from the audited 72.77: +0.48 pt, within the +-2.2 pt CI half-width. |
+
+## Added 2026-11-06 (dinov2_attn_long, 25 epochs, 3 seeds, files saved)
+
+| Paper number | Source on disk | Status |
+|---|---|---|
+| DINOv2 ViT-B/14 attn-pool 25 epochs, 280 px: raw acc 71.68 (CI 69.44-74.03), QWK 0.8754, macro-F1 0.7379, tuned acc 72.22 (not headline) | results/kaggle_runs/dinov2_attn_long_3seed/metrics.json, probs.npz, preds_test.csv | Clean (best-val-kappa checkpoints, probability-averaged 3-seed ensemble; test evaluated once). Per-seed test acc 72.34/70.53/69.44 (computed from probs.npz). vs the 12-epoch run (71.50): +0.18, exact McNemar p 0.84 (51/48). Doubling the epochs did not help. |
