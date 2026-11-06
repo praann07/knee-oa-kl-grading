@@ -167,3 +167,21 @@ for c in nb["cells"]:
 assert hits == 1
 (HERE / "KNEE_OA_PUSH_RUN_FULL.ipynb").write_text(json.dumps(nb, indent=1), encoding="utf8")
 print("wrote KNEE_OA_PUSH_RUN_FULL.py / .ipynb (SMOKE_TEST = False)")
+
+# ---- one ready-to-upload full-run notebook per arm (no editing needed on Kaggle) -------------------------------------
+EXP_OLD = 'EXP_NAME = "convnext_s22k"'
+assert full.count(EXP_OLD) == 1
+for arm in ["dinov2_attn_long", "convnextv2_b22k", "swin_b22k", "convnext_b22k"]:
+    new = EXP_OLD.replace("convnext_s22k", arm)
+    (HERE / f"KNEE_OA_RUN_{arm}.py").write_text(full.replace(EXP_OLD, new), encoding="utf8")
+    nb2 = json.loads(json.dumps(nb))
+    h = 0
+    for c in nb2["cells"]:
+        if c["cell_type"] == "code":
+            t = "".join(c["source"])
+            if EXP_OLD in t:
+                c["source"] = t.replace(EXP_OLD, new, 1).splitlines(keepends=True)
+                h += 1
+    assert h == 1
+    (HERE / f"KNEE_OA_RUN_{arm}.ipynb").write_text(json.dumps(nb2, indent=1), encoding="utf8")
+    print("wrote KNEE_OA_RUN_" + arm + ".ipynb")
