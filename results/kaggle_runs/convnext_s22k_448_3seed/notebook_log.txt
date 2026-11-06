@@ -1,0 +1,119 @@
+===== cell 3 =====
+device=cuda | torch 2.11.0+cu130 | on_kaggle=True | out=/kaggle/working
+EXP_NAME=convnext_s22k {'split': 'participant', 'arch': 'timm', 'preproc': 'none', 'img': 448, 'sampler': 'loss', 'gamma': 2.0, 'ord_lambda': 0.05, 'wavelet': False, 'lr': 0.0001, 'timm_names': ['convnext_small.fb_in22k_ft_in1k_384', 'convnext_small.fb_in22k_ft_in1k'], 'batch': 16, 'epochs': 20} | SMOKE_TEST=False | epochs=20 | batch=16 | seeds=[43, 44, 45]
+
+===== cell 4 =====
+[PASS] dataset found | /kaggle/input/datasets/tommyngx/kneeoa
+dataset contents: {'train': 5778, 'test': 1656}
+
+===== cell 5 =====
+[PASS] images loaded | train 5778 | test 1656 | size 448px | preproc none
+[native image sizes] {(224, 224): 7434}  -> model input 448px  (UPSAMPLED: no new pixel detail, only a finer feature grid)
+
+===== cell 6 =====
+[PASS] participant IDs parsed | train IDs 2889 | test IDs 828
+[PASS] train/test participant overlap = 0 | shared IDs 0 (smoke subsets may differ)
+[split] participant | train 4814 imgs / 2407 IDs | val 964 imgs / 482 IDs | train-val shared IDs 0 | val images whose other knee is in train: 0.0%
+[PASS] split sizes non-empty | train 4814 val 964
+
+===== cell 8 =====
+  [timm] version 1.0.30
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+[PASS] model builds | timm | wavelet=False | params 49.459 M
+[weights] timm convnext_small.fb_in22k_ft_in1k_384 pretrained (Internet on)
+[PASS] pretrained weights loaded
+  grad check backbone : 342/342 tensors non-zero (max norm 3.612e+01)
+  grad check head     : 2/2 tensors non-zero (max norm 1.215e+01)
+[PASS] every parameter group gets a non-zero gradient | {'backbone': True, 'head': True}
+
+===== cell 14 =====
+[CleanLab] not run in this notebook (sample weights = 1). Only the 224 px image-split arm can reuse v5 weights.
+  [timm] version 1.0.30
+  [seed 43] epoch 1/20 loss 0.5232 val kappa 0.1056 best 0.1056 (184.8s, ~59 min left for this seed)
+  [seed 43] epoch 2/20 loss 0.3253 val kappa 0.5681 best 0.5681 (189.6s, ~57 min left for this seed)
+  [seed 43] epoch 3/20 loss 0.2467 val kappa 0.7921 best 0.7921 (188.9s, ~54 min left for this seed)
+  [seed 43] epoch 4/20 loss 0.2410 val kappa 0.8345 best 0.8345 (188.5s, ~50 min left for this seed)
+  [seed 43] epoch 5/20 loss 0.2155 val kappa 0.8444 best 0.8444 (187.6s, ~47 min left for this seed)
+  [seed 43] epoch 6/20 loss 0.2024 val kappa 0.8517 best 0.8517 (187.5s, ~44 min left for this seed)
+  [seed 43] epoch 7/20 loss 0.1896 val kappa 0.8561 best 0.8561 (187.7s, ~41 min left for this seed)
+  [seed 43] epoch 8/20 loss 0.1763 val kappa 0.8588 best 0.8588 (187.0s, ~37 min left for this seed)
+  [seed 43] epoch 9/20 loss 0.1622 val kappa 0.8689 best 0.8689 (187.0s, ~34 min left for this seed)
+  [seed 43] epoch 10/20 loss 0.1647 val kappa 0.8699 best 0.8699 (186.9s, ~31 min left for this seed)
+  [seed 43] epoch 11/20 loss 0.1509 val kappa 0.8682 best 0.8699 (186.9s, ~28 min left for this seed)
+  [seed 43] epoch 12/20 loss 0.1354 val kappa 0.8642 best 0.8699 (187.2s, ~25 min left for this seed)
+  [seed 43] epoch 13/20 loss 0.1247 val kappa 0.8633 best 0.8699 (186.8s, ~22 min left for this seed)
+  [seed 43] epoch 14/20 loss 0.1141 val kappa 0.8648 best 0.8699 (186.8s, ~19 min left for this seed)
+  [seed 43] epoch 15/20 loss 0.1111 val kappa 0.8611 best 0.8699 (187.3s, ~16 min left for this seed)
+  [seed 43] epoch 16/20 loss 0.1047 val kappa 0.8563 best 0.8699 (187.3s, ~12 min left for this seed)
+  [seed 43] epoch 17/20 loss 0.1013 val kappa 0.8559 best 0.8699 (187.3s, ~9 min left for this seed)
+  [seed 43] epoch 18/20 loss 0.0976 val kappa 0.8537 best 0.8699 (187.6s, ~6 min left for this seed)
+  [seed 43] epoch 19/20 loss 0.0957 val kappa 0.8536 best 0.8699 (187.2s, ~3 min left for this seed)
+  [seed 43] epoch 20/20 loss 0.0919 val kappa 0.8546 best 0.8699 (186.7s, ~0 min left for this seed)
+  [timm] version 1.0.30
+  [seed 44] epoch 1/20 loss 0.5167 val kappa 0.1119 best 0.1119 (190.4s, ~60 min left for this seed)
+  [seed 44] epoch 2/20 loss 0.3380 val kappa 0.5131 best 0.5131 (189.0s, ~57 min left for this seed)
+  [seed 44] epoch 3/20 loss 0.2673 val kappa 0.8217 best 0.8217 (188.5s, ~53 min left for this seed)
+  [seed 44] epoch 4/20 loss 0.2422 val kappa 0.8301 best 0.8301 (188.2s, ~50 min left for this seed)
+  [seed 44] epoch 5/20 loss 0.2178 val kappa 0.8360 best 0.8360 (188.0s, ~47 min left for this seed)
+  [seed 44] epoch 6/20 loss 0.1921 val kappa 0.8483 best 0.8483 (186.7s, ~44 min left for this seed)
+  [seed 44] epoch 7/20 loss 0.1945 val kappa 0.8562 best 0.8562 (187.4s, ~41 min left for this seed)
+  [seed 44] epoch 8/20 loss 0.1798 val kappa 0.8623 best 0.8623 (187.0s, ~37 min left for this seed)
+  [seed 44] epoch 9/20 loss 0.1659 val kappa 0.8621 best 0.8623 (188.1s, ~34 min left for this seed)
+  [seed 44] epoch 10/20 loss 0.1605 val kappa 0.8623 best 0.8623 (186.7s, ~31 min left for this seed)
+  [seed 44] epoch 11/20 loss 0.1490 val kappa 0.8611 best 0.8623 (187.6s, ~28 min left for this seed)
+  [seed 44] epoch 12/20 loss 0.1334 val kappa 0.8602 best 0.8623 (187.9s, ~25 min left for this seed)
+  [seed 44] epoch 13/20 loss 0.1328 val kappa 0.8577 best 0.8623 (187.6s, ~22 min left for this seed)
+  [seed 44] epoch 14/20 loss 0.1177 val kappa 0.8559 best 0.8623 (187.2s, ~19 min left for this seed)
+  [seed 44] epoch 15/20 loss 0.1069 val kappa 0.8514 best 0.8623 (188.2s, ~16 min left for this seed)
+  [seed 44] epoch 16/20 loss 0.1066 val kappa 0.8534 best 0.8623 (188.7s, ~13 min left for this seed)
+  [seed 44] epoch 17/20 loss 0.0994 val kappa 0.8524 best 0.8623 (187.5s, ~9 min left for this seed)
+  [seed 44] epoch 18/20 loss 0.0983 val kappa 0.8515 best 0.8623 (188.0s, ~6 min left for this seed)
+  [seed 44] epoch 19/20 loss 0.0954 val kappa 0.8518 best 0.8623 (188.8s, ~3 min left for this seed)
+  [seed 44] epoch 20/20 loss 0.0938 val kappa 0.8513 best 0.8623 (188.7s, ~0 min left for this seed)
+  [timm] version 1.0.30
+  [seed 45] epoch 1/20 loss 0.5098 val kappa 0.2323 best 0.2323 (190.1s, ~60 min left for this seed)
+  [seed 45] epoch 2/20 loss 0.3380 val kappa 0.5570 best 0.5570 (190.6s, ~57 min left for this seed)
+  [seed 45] epoch 3/20 loss 0.2611 val kappa 0.7764 best 0.7764 (189.2s, ~54 min left for this seed)
+  [seed 45] epoch 4/20 loss 0.2343 val kappa 0.8218 best 0.8218 (189.1s, ~50 min left for this seed)
+  [seed 45] epoch 5/20 loss 0.2238 val kappa 0.8374 best 0.8374 (187.3s, ~47 min left for this seed)
+  [seed 45] epoch 6/20 loss 0.1977 val kappa 0.8457 best 0.8457 (188.0s, ~44 min left for this seed)
+  [seed 45] epoch 7/20 loss 0.1928 val kappa 0.8502 best 0.8502 (187.6s, ~41 min left for this seed)
+  [seed 45] epoch 8/20 loss 0.1685 val kappa 0.8509 best 0.8509 (187.6s, ~38 min left for this seed)
+  [seed 45] epoch 9/20 loss 0.1791 val kappa 0.8537 best 0.8537 (188.2s, ~35 min left for this seed)
+  [seed 45] epoch 10/20 loss 0.1556 val kappa 0.8568 best 0.8568 (187.3s, ~31 min left for this seed)
+  [seed 45] epoch 11/20 loss 0.1466 val kappa 0.8618 best 0.8618 (187.4s, ~28 min left for this seed)
+  [seed 45] epoch 12/20 loss 0.1415 val kappa 0.8624 best 0.8624 (188.5s, ~25 min left for this seed)
+  [seed 45] epoch 13/20 loss 0.1270 val kappa 0.8638 best 0.8638 (187.7s, ~22 min left for this seed)
+  [seed 45] epoch 14/20 loss 0.1165 val kappa 0.8646 best 0.8646 (187.3s, ~19 min left for this seed)
+  [seed 45] epoch 15/20 loss 0.1093 val kappa 0.8631 best 0.8646 (188.3s, ~16 min left for this seed)
+  [seed 45] epoch 16/20 loss 0.1038 val kappa 0.8620 best 0.8646 (187.6s, ~13 min left for this seed)
+  [seed 45] epoch 17/20 loss 0.1001 val kappa 0.8571 best 0.8646 (187.9s, ~9 min left for this seed)
+  [seed 45] epoch 18/20 loss 0.0944 val kappa 0.8565 best 0.8646 (187.9s, ~6 min left for this seed)
+  [seed 45] epoch 19/20 loss 0.0915 val kappa 0.8549 best 0.8646 (187.3s, ~3 min left for this seed)
+  [seed 45] epoch 20/20 loss 0.0889 val kappa 0.8511 best 0.8646 (187.4s, ~0 min left for this seed)
+[PASS] headline metrics computed on official test folder
+[done] convnext_s22k: raw acc 0.7325 | tuned acc 0.7295 | tuned kappa 0.8862 | bias [0.0, 0.0, 0.1, 0.5, 1.5]
+[PASS] arm finished and saved | /kaggle/working/results/convnext_s22k/metrics.json
+
+===== cell 15 =====
+arm | split | raw acc | tuned acc | tuned kappa | tuned bal acc
+convnext_s22k | participant | 0.7325 | 0.7295 | 0.8862 | 0.7593
+[PASS] gap table written | 1 arm(s)
+[PASS] results.zip written | /kaggle/working/results.zip (0.18 MB)
+
+===== cell 16 =====
+
+==== STAGE REPORT ====
+PASS  dataset found
+PASS  images loaded
+PASS  participant IDs parsed
+PASS  train/test participant overlap = 0
+PASS  split sizes non-empty
+PASS  model builds
+PASS  pretrained weights loaded
+PASS  every parameter group gets a non-zero gradient
+PASS  headline metrics computed on official test folder
+PASS  arm finished and saved
+PASS  gap table written
+PASS  results.zip written
+FULL RUN FINISHED

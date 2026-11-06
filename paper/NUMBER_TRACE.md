@@ -47,3 +47,9 @@ Regenerate the results numbers with `python paper/scripts/make_v3_assets.py`; it
 | Image-split vs participant-split effect +0.48 raw / +0.91 tuned (67.27/66.18 vs 67.75/67.09) | `results/kaggle_runs/baseline224/metrics.json`, `results/kaggle_runs/participant_split/metrics.json` | OK (2 seeds, scratch ResNet, within CI +-2.2) |
 | Alkhatatbeh 2026: patient-wise split, 70.3-70.4%, QWK 0.881, '10-20 pt overestimate' claim | PMC12988769 / doi 10.1111/nyas.70254, search snippets only | external, SNIPPET, not read in full |
 | Dual-Stream Wavelet Network fixed Haar 72.8% | doi 10.3390/fi18060304, snippet | external, SNIPPET |
+
+## Added 2026-11-06 (convnext_s22k push run, results.zip lost)
+
+| Paper number | Source on disk | Status |
+|---|---|---|
+| ConvNeXt-S ImageNet-22k (timm, 448 px, 3 seeds) raw acc 0.7325, tuned 0.7295, tuned kappa 0.8862 | results/kaggle_runs/convnext_s22k_448_3seed/notebook_log.txt (printed log only) | LOG ONLY. results.zip lost to a Kaggle timeout: no metrics.json, probs.npz or predictions, so no CI and no McNemar. Dataset mount was tommyngx/kneeoa (same counts). Not for use as a headline until reproduced with saved predictions. Difference from the audited 72.77: +0.48 pt, within the +-2.2 pt CI half-width. |

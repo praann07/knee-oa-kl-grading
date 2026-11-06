@@ -901,6 +901,11 @@ def make_zip():
 
 zp = make_zip()
 stage("results.zip written", zp.exists(), f"{zp} ({zp.stat().st_size/1e6:.2f} MB)")
+import base64, textwrap
+_b64 = base64.b64encode(zp.read_bytes()).decode()
+print("==== RESULTS_ZIP_BASE64_BEGIN (if the session times out, decode this from the saved notebook with decode_zip_from_log.py) ====")
+print(chr(10).join(textwrap.wrap(_b64, 200)))
+print("==== RESULTS_ZIP_BASE64_END ====")
 (OUT / "run_report.json").write_text(json.dumps([{"stage": n, "ok": o, "detail": d} for n, o, d in REPORT], indent=2))
 
 # %%

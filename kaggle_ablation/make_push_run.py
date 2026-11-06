@@ -108,6 +108,15 @@ def build_model(arm):
 rep('print(f"EXP_NAME={EXP_NAME} {EXP} | SMOKE_TEST={SMOKE_TEST} | epochs={EPOCHS} | seeds={RUN_SEEDS}")',
     'print(f"EXP_NAME={EXP_NAME} {EXP} | SMOKE_TEST={SMOKE_TEST} | epochs={EPOCHS} | batch={BS} | seeds={RUN_SEEDS}")')
 
+# ---- 7. survive a Kaggle timeout: also print results.zip as text in the log (the saved notebook keeps outputs) ----------
+rep('stage("results.zip written", zp.exists(), f"{zp} ({zp.stat().st_size/1e6:.2f} MB)")',
+    'stage("results.zip written", zp.exists(), f"{zp} ({zp.stat().st_size/1e6:.2f} MB)")\n'
+    'import base64, textwrap\n'
+    '_b64 = base64.b64encode(zp.read_bytes()).decode()\n'
+    'print("==== RESULTS_ZIP_BASE64_BEGIN (if the session times out, decode this from the saved notebook with decode_zip_from_log.py) ====")\n'
+    'print(chr(10).join(textwrap.wrap(_b64, 200)))\n'
+    'print("==== RESULTS_ZIP_BASE64_END ====")')
+
 out_py = HERE / "KNEE_OA_PUSH_RUN.py"
 out_py.write_text(src, encoding="utf8")
 compile(src, str(out_py), "exec")          # syntax check only
