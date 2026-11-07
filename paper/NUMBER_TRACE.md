@@ -59,3 +59,10 @@ Regenerate the results numbers with `python paper/scripts/make_v3_assets.py`; it
 | Paper number | Source on disk | Status |
 |---|---|---|
 | DINOv2 ViT-B/14 attn-pool 25 epochs, 280 px: raw acc 71.68 (CI 69.44-74.03), QWK 0.8754, macro-F1 0.7379, tuned acc 72.22 (not headline) | results/kaggle_runs/dinov2_attn_long_3seed/metrics.json, probs.npz, preds_test.csv | Clean (best-val-kappa checkpoints, probability-averaged 3-seed ensemble; test evaluated once). Per-seed test acc 72.34/70.53/69.44 (computed from probs.npz). vs the 12-epoch run (71.50): +0.18, exact McNemar p 0.84 (51/48). Doubling the epochs did not help. |
+
+## Added 2026-11-08 (convnext_s22k re-run, files saved)
+
+| Paper number | Source on disk | Status |
+|---|---|---|
+| ConvNeXt-S ImageNet-22k (timm, 448 px, 3 seeds): raw acc 0.7325 (CI 0.7107-0.7542), QWK 0.8862, balanced acc 0.7467, macro-F1 0.7471; tuned acc 0.7295 (not headline) | results/kaggle_runs/convnext_s22k_448_3seed/metrics.json, probs.npz, preds_test.csv, gap_table.csv | VERIFIED from saved files; supersedes the LOG ONLY row of 2026-11-06 (same 0.7325). Not yet in paper.tex. |
+| convnext_s22k vs ConvNeXt-S (fb_in1k, 72.77): +0.48 pts, exact McNemar p = 0.5195 (55 base-only-correct, 63 s22k-only-correct, n = 1656) | computed from results/kaggle_runs/convnext_s_448_3seed/preds_test.csv and results/kaggle_runs/convnext_s22k_448_3seed/preds_test.csv (column pred_raw) | VERIFIED, not significant. Ad-hoc inline script; not saved under paper/scripts. |
