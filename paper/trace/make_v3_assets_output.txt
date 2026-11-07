@@ -1,0 +1,28 @@
+=== Table rows (raw accuracy, 95% CI, tuned accuracy, kappa raw, macro-F1 raw, balanced acc raw, G1 F1 raw)
+Scratch ResNet, image split & scratch & no & 2 & 67.27 & 64.9--69.5 & 66.18 & 0.840 & 0.676 & 0.672 & 0.349 \\
+Scratch ResNet, participant split & scratch & no & 2 & 67.75 & 65.4--70.0 & 67.09 & 0.843 & 0.684 & 0.683 & 0.357 \\
+ResNet-50 & ImageNet & no & 4 & 69.02 & 66.8--71.1 & 71.50 & 0.861 & 0.721 & 0.712 & 0.420 \\
+ResNet-50 + wavelet & ImageNet & yes & 4 & 69.57 & 67.3--71.9 & 71.44 & 0.869 & 0.724 & 0.724 & 0.431 \\
+ConvNeXt-S 448 px & ImageNet & no & 1 & 72.89 & 70.6--75.1 & 72.64 & 0.882 & 0.749 & 0.744 & 0.469 \\
+ConvNeXt-S 448 px + wavelet & ImageNet & yes & 1 & 72.52 & 70.3--74.6 & 72.04 & 0.879 & 0.744 & 0.742 & 0.471 \\
+ConvNeXt-S 448 px & ImageNet & no & 3 & 72.77 & 70.5--74.9 & 72.64 & 0.884 & 0.750 & 0.746 & 0.458 \\
+EfficientNetV2-S 448 px & ImageNet & no & 3 & 72.16 & 70.0--74.5 & 71.74 & 0.880 & 0.738 & 0.739 & 0.446 \\
+DINOv2 ViT-B/14 280 px & DINOv2 & no & 3 & 71.50 & 69.3--73.7 & 72.58 & 0.876 & 0.737 & 0.742 & 0.458 \\
+
+=== Paired McNemar tests (continuity-corrected), official 1,656 test images
+R50 control -> R50+wavelet (4 seeds each) [raw]: 69.02 -> 69.57 | second-only-right 89 first-only-right 80 | chi2 0.38 p 0.5383
+R50 control -> R50+wavelet (4 seeds each) [tuned]: 71.50 -> 71.44 | second-only-right 99 first-only-right 100 | chi2 0.00 p 1.0000
+ConvNeXt 1 seed -> +wavelet 1 seed [raw]: 72.89 -> 72.52 | second-only-right 60 first-only-right 66 | chi2 0.20 p 0.6560
+ConvNeXt 1 seed -> +wavelet 1 seed [tuned]: 72.64 -> 72.04 | second-only-right 56 first-only-right 66 | chi2 0.66 p 0.4152
+R50 4 seeds -> ConvNeXt 3 seeds [raw]: 69.02 -> 72.77 | second-only-right 152 first-only-right 90 | chi2 15.38 p 0.0001
+R50 4 seeds -> ConvNeXt 3 seeds [tuned]: 71.50 -> 72.64 | second-only-right 142 first-only-right 123 | chi2 1.22 p 0.2688
+R50+wavelet 4 seeds -> ConvNeXt 3 seeds [raw]: 69.57 -> 72.77 | second-only-right 141 first-only-right 88 | chi2 11.81 p 0.0006
+R50+wavelet 4 seeds -> ConvNeXt 3 seeds [tuned]: 71.44 -> 72.64 | second-only-right 118 first-only-right 98 | chi2 1.67 p 0.1961
+ConvNeXt 1 seed -> 3 seeds [raw]: 72.89 -> 72.77 | second-only-right 34 first-only-right 36 | chi2 0.01 p 0.9049
+ConvNeXt 1 seed -> 3 seeds [tuned]: 72.64 -> 72.64 | second-only-right 46 first-only-right 46 | chi2 0.01 p 0.9170
+ConvNeXt 3 seeds -> EfficientNetV2-S 3 seeds [raw]: 72.77 -> 72.16 | second-only-right 78 first-only-right 88 | chi2 0.49 p 0.4848
+ConvNeXt 3 seeds -> EfficientNetV2-S 3 seeds [tuned]: 72.64 -> 71.74 | second-only-right 103 first-only-right 118 | chi2 0.89 p 0.3463
+
+Ensemble ConvNeXt(3)+EffNet(3), equal weights: acc 72.95 CI 70.7--75.1 | vs ConvNeXt 3 seeds: ens-only 40 cnx-only 37 chi2 0.05 p 0.8197
+
+wrote fig_arms.pdf and fig_convnext_confusion.pdf

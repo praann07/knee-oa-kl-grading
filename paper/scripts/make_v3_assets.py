@@ -19,7 +19,8 @@ ARMS = [("baseline224", "Scratch ResNet, image split", "2", "scratch", "no"),
         ("convnext_s_448_1seed", "ConvNeXt-S 448 px", "1", "ImageNet", "no"),
         ("convnext_s_wavelet_448_1seed", "ConvNeXt-S 448 px + wavelet", "1", "ImageNet", "yes"),
         ("convnext_s_448_3seed", "ConvNeXt-S 448 px", "3", "ImageNet", "no"),
-        ("effnet_v2s_448_3seed", "EfficientNetV2-S 448 px", "3", "ImageNet", "no")]
+        ("effnet_v2s_448_3seed", "EfficientNetV2-S 448 px", "3", "ImageNet", "no"),
+        ("dinov2_attn_280_3seed", "DINOv2 ViT-B/14 280 px", "3", "DINOv2", "no")]
 
 def metrics(d):
     return json.loads((RUNS / d / "metrics.json").read_text())
@@ -68,7 +69,7 @@ print(f"\nEnsemble ConvNeXt(3)+EffNet(3), equal weights: acc {100*ok.mean():.2f}
 # Figure 1: raw accuracy with CI for every arm
 fig, ax = plt.subplots(figsize=(3.5, 3.1), dpi=300)
 labels, acc, lo, hi, colors = [], [], [], [], []
-pal = {"scratch": "#9bb7d4", "ImageNet": "#e0a458"}
+pal = {"scratch": "#9bb7d4", "ImageNet": "#e0a458", "DINOv2": "#7fa66a"}
 for d, label, seeds, init, wav in ARMS:
     r = metrics(d)["test_raw"]
     labels.append(f"{label.replace(', 448 px', '').replace(' 448 px', '')} ({seeds} seed{'s' if seeds != '1' else ''})")

@@ -108,6 +108,18 @@ M.~Tan and Q.~V. Le, ``{EfficientNetV2}: Smaller models and faster training,''
   in \emph{Proc. Int. Conf. Machine Learning (ICML)}, ser. PMLR, vol. 139,
   2021, pp. 10\,096--10\,106.
 
+\bibitem{Oquab2024}
+M.~Oquab, T.~Darcet, T.~Moutakanni, H.~Vo, M.~Szafraniec, V.~Khalidov,
+  P.~Fernandez, D.~Haziza, F.~Massa, A.~El-Nouby \emph{et~al.}, ``{DINOv2}:
+  Learning robust visual features without supervision,'' \emph{Transactions on
+  Machine Learning Research}, 2024, arXiv:2304.07193.
+
+\bibitem{Alkhatatbeh2026}
+Alkhatatbeh \emph{et~al.}, ``[title not verified] patient-wise evaluation of
+  knee osteoarthritis grading,'' Annals of the New York Academy of Sciences,
+  doi:10.1111/nyas.70254, 2026, known from search-result summaries only;
+  authors and title not verified.
+
 \bibitem{BenAmmar2026}
 L.~{Ben Ammar}, A.~Saad, and A.~Alghuried, ``Dual-stream wavelet network for
   early knee osteoarthritis grading in {IoT}-enabled smart clinics,''
