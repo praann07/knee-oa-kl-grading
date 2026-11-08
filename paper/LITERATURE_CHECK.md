@@ -1,3 +1,13 @@
+# MIDL 2027 facts and policy warning (read 2026-11-04, 5 page fetches; re-check before submitting)
+
+Pages: https://2027.midl.io/{important-dates,call-for-papers,author-instructions,review-guidelines}. Porto, 14-16 Jul 2027.
+- Deadlines (23:59 AoE): abstract registration 30 Nov 2026 (paper must be registered), full paper 4 Dec 2026, bidding 7 Dec, reviews 10 Jan 2027, rebuttal 18-24 Jan, notification 12 Feb 2027, camera-ready 12 Mar 2027.
+- Tracks: Main (10 pages, 12 after rebuttal, excluding references and appendices); Clinical Translation and Validation (14 pages, 16 after rebuttal; lists replication studies and informative negative results); Short (3 pages). Single-blind, OpenReview, PMLR proceedings, official template https://github.com/MIDL-Conference/MIDLLatexTemplate (not IEEEtran). No dual submission to an archival venue; preprints allowed.
+- **LLM POLICY (own curl of /author-instructions):** LLMs only for minor language edits. "Generating research ideas, study designs, analyses, results, or substantive text with an LLM is not allowed"; violation leads to desk rejection or withdrawal. Consequence: the prose of paper/paper.tex, which was written with AI help, cannot be submitted to MIDL as is. The human authors must write the abstract and body text themselves. Tables, figures and numbers from code and files are not prose.
+- Negative results need a high bar (deeper analysis, surprising finding). Risk: low novelty.
+
+---
+
 # Step 3: literature check of the three novelty candidates (2026-11-04)
 
 Method: 14 web searches (limit 15), WebSearch snippets plus one earlier full-page read. Snippet-only items are marked SNIPPET. Nothing here has been read in full text unless stated. Absence of a hit is "not found in 14 searches", not "does not exist".
