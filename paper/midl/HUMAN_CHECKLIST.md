@@ -36,6 +36,8 @@ Always set `SMOKE_TEST=True` first; it must print PASS and "pretrained (Internet
 | 4 | `KNEE_OA_RUN_convnext_s22k_corn` | ~3.3 h | ordinal loss (CORN) |
 | 5 (optional) | `KNEE_OA_RUN_convnext_s_wavelet_se` | ~3.3 h | wavelet-SE arm |
 | 6 (quota only) | swin_b22k / convnext_b22k | long | extra backbones |
+| 7 | `KNEE_OA_RUN_convnext_s22k_mv` | ~4.7 h | multi-view model: whole image + joint band, shared backbone, gated fusion (idea under test) |
+| 8 (only if 7 not worse on validation) | `KNEE_OA_RUN_convnext_s22k_mv_emd` | ~4.7 h | notebook 7 + EMD loss |
 
 After the runs, in the repo root: `python -I kaggle_ablation\collect_results.py`, then **once**: `python -I kaggle_ablation\select_on_val.py --root results\kaggle_runs --exclude dinov2_attn_280_3seed`. Never pick by test accuracy. Decision tree: `ROADMAP.md` section 6. If no arm is significantly above 72.77% (McNemar p > 0.05), report "no resolvable gain".
 

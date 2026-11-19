@@ -11,7 +11,7 @@ for f in sorted(d.glob("KNEE_OA_*RUN*.py")):
     try:
         exec(compile("\n".join(lines[:cut + 1]), str(f), "exec"), ns)
         names = [k for k in ns["ARMS"] if k.startswith("convnext_s22k_") or k.endswith("_se")]
-        print("OK  ", f.name, "EXP_NAME=", ns["EXP_NAME"], "| new arms:", {k: {kk: ns["ARMS"][k][kk] for kk in ("llrd","loss","fusion") if kk in ns["ARMS"][k]} for k in names})
+        print("OK  ", f.name, "EXP_NAME=", ns["EXP_NAME"], "| new arms:", {k: {kk: ns["ARMS"][k][kk] for kk in ("llrd","loss","fusion","views","batch") if kk in ns["ARMS"][k]} for k in names})
     except Exception as e:
         bad += 1; print("FAIL", f.name, repr(e))
 print("failures:", bad)

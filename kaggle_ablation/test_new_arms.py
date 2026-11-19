@@ -17,7 +17,7 @@ HERE = Path(__file__).resolve().parent
 src = (HERE / "KNEE_OA_PUSH_RUN.py").read_text(encoding="utf8")
 tree = ast.parse(src)
 WANT = {"Haar", "WaveBranch", "GatedFusion", "SEGatedFusion", "probs_from_logits", "emd_loss", "corn_loss", "loss_fn",
-        "convnext_llrd_groups", "TimmNet", "ConvNextNet", "soft_targets", "class_weights"}
+        "convnext_llrd_groups", "TimmNet", "MVTimmNet", "param_groups", "ConvNextNet", "soft_targets", "class_weights"}
 NC = 5
 DEVICE = torch.device("cpu")
 ns = dict(torch=torch, nn=nn, F=F, np=np, math=math, NC=NC, DEVICE=DEVICE, EXP={})
@@ -105,6 +105,53 @@ try:
     ns["EXP"].clear()
 except Exception as e:
     check("torchvision ConvNeXt build", False, repr(e))
+
+# ---- multi-view net (MVTimmNet) with a fake body, so it runs without timm ------------------------------------------
+class FakeBody(nn.Module):
+    """Stands in for a timm backbone: conv + global average pool, num_features = 16, records every input shape it sees."""
+    def __init__(self):
+        super().__init__()
+        self.num_features = 16
+        self.conv = nn.Conv2d(3, 16, 3, stride=2, padding=1)
+        self.seen = []
+    def forward(self, x):
+        self.seen.append(tuple(x.shape))
+        return self.conv(x).mean((2, 3))
+
+for n_out, tag in ((NC, "5-class head"), (NC - 1, "CORN head")):
+    body = FakeBody()
+    net = ns["MVTimmNet"](body, n_out, 0.43).train()
+    x = torch.rand(3, 3, 448, 448)
+    out = net(x)
+    check(f"MVTimmNet {tag}: output shape (B,{n_out})", out.shape == (3, n_out))
+    check(f"MVTimmNet {tag}: body sees the full view and a 192-row full-width band (448 -> 192)",
+          body.seen == [(3, 3, 448, 448), (3, 3, 192, 448)], str(body.seen))
+bandv = ns["MVTimmNet"](FakeBody(), NC, 0.43).band_view
+xx = torch.arange(448.0).view(1, 1, 448, 1).expand(1, 3, 448, 448).contiguous()
+bb = bandv(xx)
+check("MVTimmNet band_view: rows are the CENTRE of the image (rows 128..319), same width, same content",
+      bb.shape == (1, 3, 192, 448) and float(bb[0, 0, 0, 0]) == 128.0 and float(bb[0, 0, -1, 0]) == 319.0)
+check("MVTimmNet band_view: small and odd heights stay valid (96 -> 32 rows min, never above H)",
+      bandv(torch.rand(1, 3, 96, 96)).shape[2] in (32, 64) and bandv(torch.rand(1, 3, 32, 32)).shape[2] == 32)
+body = FakeBody(); net = ns["MVTimmNet"](body, NC, 0.43).train()
+g = torch.sigmoid(net.fuse_gate(torch.cat([torch.rand(4, 16), torch.rand(4, 16)], 1)))
+check("MVTimmNet gate starts near the full view (mean ~0.88)", abs(float(g.mean()) - 0.88) < 0.03, f"mean {float(g.mean()):.3f}")
+out = net(torch.rand(2, 3, 96, 96))
+for lossname, extra, w in (("focal", {}, NC), ("emd", dict(loss="emd", emd_ce=0.1), NC)):
+    ns["EXP"].clear(); ns["EXP"].update(extra)
+    net.zero_grad()
+    o = net(torch.rand(2, 3, 96, 96))
+    l = ns["loss_fn"](o.float(), torch.tensor([1, 3]), torch.ones(NC), 2.0, 0.0 if lossname == "emd" else 0.05)
+    l.backward()
+    check(f"MVTimmNet + {lossname} loss: finite, every parameter (incl. fuse_gate and the shared body) gets a gradient",
+          bool(torch.isfinite(l)) and all(p.grad is not None and bool(torch.isfinite(p.grad).all()) for p in net.parameters())
+          and float(net.fuse_gate.weight.grad.abs().sum()) > 0, f"loss {l.item():.4f}")
+ns["EXP"].clear()
+pg = ns["param_groups"](net)
+check("param_groups: fuse_gate is in the fusion group (lr 1e-3), head in head, body in backbone, nothing lost",
+      set(pg) == {"backbone", "head", "fusion"} and len(pg["fusion"]) == 2 and len(pg["head"]) == 2
+      and len(pg["backbone"]) == len(list(body.parameters())) and sum(len(v) for v in pg.values()) == len(list(net.parameters())),
+      {k: len(v) for k, v in pg.items()})
 
 # ---- timm ConvNeXt: LLRD coverage + CORN head + one backward step per new arm ------------------------------------
 try:

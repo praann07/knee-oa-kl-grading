@@ -97,6 +97,12 @@ ARMS.update({
     "convnext_s22k_corn": dict(ARMS["convnext_s22k"], loss="corn", ord_lambda=0.0),              # CORN: 4 conditional binary heads
     "convnext_s_wavelet_se": dict(ARMS["convnext_s_wavelet"], fusion="se"),                      # squeeze-excite on the wavelet branch before the gate
 })
+ARMS.update({
+    "convnext_s22k_mv": dict(ARMS["convnext_s22k"], views=2, band=0.43, batch=12),                      # + joint-band view, shared backbone, gated fusion
+})
+ARMS.update({   # separate call: a parent defined in the same dict literal is not yet in ARMS (the KeyError seen on Kaggle)
+    "convnext_s22k_mv_emd": dict(ARMS["convnext_s22k_mv"], loss="emd", emd_ce=0.1, ord_lambda=0.0),     # the same + EMD ordinal loss
+})
 assert EXP_NAME in ARMS, f"EXP_NAME must be one of {list(ARMS)}"
 EXP = ARMS[EXP_NAME]
 
@@ -524,7 +530,35 @@ class TimmNet(nn.Module):
     def forward(self, x):
         return self.head(self.body(x))
 
+class MVTimmNet(nn.Module):
+    """Two views of one knee image through ONE shared timm backbone, mixed by a per-channel gate.
+    view 1: the whole image.  view 2: the central horizontal band (the joint space sits near the middle of the crop),
+    cut from the same already-augmented, already-normalised tensor, so both views always match.
+    The gate module is called fuse_gate so param_groups() trains it at the fusion learning rate (1e-3), like the head."""
+    def __init__(self, body, n_out=NC, band=0.43):
+        super().__init__()
+        self.body = body
+        self.band = band
+        d = body.num_features
+        self.fuse_gate = nn.Linear(2 * d, d)
+        nn.init.normal_(self.fuse_gate.weight, std=1e-3)
+        nn.init.constant_(self.fuse_gate.bias, 2.0)            # sigmoid(2) = 0.88: starts close to the full-view-only parent
+        self.head = nn.Sequential(nn.Dropout(0.4), nn.Linear(d, n_out))   # n_out = NC-1 for the CORN head
+    def band_view(self, x):
+        H = x.shape[2]
+        bh = min(H, max(32, int(round(self.band * H / 32.0)) * 32))      # multiple of 32 so every ConvNeXt stage divides evenly
+        top = (H - bh) // 2
+        return x[:, :, top:top + bh, :]
+    def forward(self, x):
+        f1 = self.body(x)
+        f2 = self.body(self.band_view(x))
+        g = torch.sigmoid(self.fuse_gate(torch.cat([f1, f2], 1)))
+        return self.head(g * f1 + (1.0 - g) * f2)
+
 def build_model(arm):
+    if arm["arch"] == "timm" and arm.get("views", 1) == 2:
+        body, src = load_timm_backbone(arm["timm_names"])
+        return MVTimmNet(body, NC - 1 if arm.get("loss") == "corn" else NC, arm.get("band", 0.43)), src + " | multi-view: full + joint band, shared backbone, gated"
     if arm["arch"] == "timm":
         body, src = load_timm_backbone(arm["timm_names"])
         return TimmNet(body, NC - 1 if arm.get("loss") == "corn" else NC), src

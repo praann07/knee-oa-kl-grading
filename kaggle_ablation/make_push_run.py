@@ -131,6 +131,11 @@ _ns = {}
 exec(compile((HERE / "new_arms_sections.py").read_text(encoding="utf8"), "new_arms_sections.py", "exec"), _ns)
 _ns["apply"](rep)
 
+# ---- 12-13. multi-view arms (full image + joint band, shared backbone, gated fusion; patches in mv_arm_sections.py) -----
+_ns_mv = {}
+exec(compile((HERE / "mv_arm_sections.py").read_text(encoding="utf8"), "mv_arm_sections.py", "exec"), _ns_mv)
+_ns_mv["apply"](rep)
+
 out_py = HERE / "KNEE_OA_PUSH_RUN.py"
 out_py.write_text(src, encoding="utf8")
 compile(src, str(out_py), "exec")          # syntax check only
@@ -186,7 +191,8 @@ print("wrote KNEE_OA_PUSH_RUN_FULL.py / .ipynb (SMOKE_TEST = False)")
 EXP_OLD = 'EXP_NAME = "convnext_s22k"'
 assert full.count(EXP_OLD) == 1
 for arm in ["dinov2_attn_long", "convnextv2_b22k", "swin_b22k", "convnext_b22k",
-            "convnext_s22k_llrd", "convnext_s22k_emd", "convnext_s22k_corn", "convnext_s_wavelet_se"]:
+            "convnext_s22k_llrd", "convnext_s22k_emd", "convnext_s22k_corn", "convnext_s_wavelet_se",
+            "convnext_s22k_mv", "convnext_s22k_mv_emd"]:
     new = EXP_OLD.replace("convnext_s22k", arm)
     (HERE / f"KNEE_OA_RUN_{arm}.py").write_text(full.replace(EXP_OLD, new), encoding="utf8")
     nb2 = json.loads(json.dumps(nb))

@@ -90,6 +90,10 @@ Free Kaggle quota is about 30 GPU hours per week and one session lasts at most 1
 | 4 | `KNEE_OA_RUN_convnext_s22k_corn.ipynb` | CORN ordinal loss (4 binary heads) | 73.25 | ~3.3 h |
 | 5 (optional) | `KNEE_OA_RUN_convnext_s_wavelet_se.ipynb` | wavelet fusion with squeeze-excite gate | 72.77 and 72.52 | ~3.3 h |
 | 6 (only if quota left) | `KNEE_OA_RUN_swin_b22k.ipynb`, `KNEE_OA_RUN_convnext_b22k.ipynb` | other backbones | 73.25 | ~3-4 h each |
+| 7 (the proposed model; run after 1, with the same `SMOKE_TEST` routine) | `KNEE_OA_RUN_convnext_s22k_mv.ipynb` | **multi-view**: whole image + central joint band, one shared ConvNeXt-S, gated fusion (`paper/IDEA_FOR_PROFESSOR.md` §5, views V1+V2) | 73.25 | ~4.7 h |
+| 8 (only if 7 is not worse on validation) | `KNEE_OA_RUN_convnext_s22k_mv_emd.ipynb` | notebook 7 + EMD ordinal loss | notebook 7 | ~4.7 h |
+
+Notebooks 7-8 differ from `convnext_s22k` in two stated ways: the band view + gate (the idea under test) and batch 12 instead of 16 (second view needs ~43% more memory on a 15 GB T4). The gate starts at "full view only", so step 0 behaves like the parent. Not included: evidential head, contralateral view V3 (E4). Expected effect 0 to +1 point; an experiment, not a promise. If the dataset images are 224 px native, the band view adds no new pixels (the log prints "UPSAMPLED").
 
 SE gate, EMD and CORN are published components (Hu 2018, Hou 2016, Shi 2023). "New to this pipeline" is **not** a novelty claim.
 
