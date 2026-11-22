@@ -1,0 +1,2 @@
+arm,split,arch,wavelet,raw_acc,tuned_acc,tuned_bal_acc,tuned_kappa,tuned_macro_f1,bias,smoke,weights
+convnext_s22k_llrd,participant,timm,False,0.7349,0.7409,0.7508,0.8839,0.7461,"[0.2, 0.0, 0.2, 0.4, 0.6]",False,timm convnext_small.fb_in22k_ft_in1k_384 pretrained (Internet on)

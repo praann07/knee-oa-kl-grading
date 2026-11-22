@@ -1,0 +1,11 @@
+Parameter counts printed by the Kaggle model-build stage (copied 2026-11-22 from the saved notebook outputs).
+
+C:\Users\Som Praneeth\Downloads\notebookb535922ff1.ipynb   (convnext_s22k_llrd, finished run, smoke=False)
+  [PASS] model builds | timm | wavelet=False | params 49.459 M
+
+C:\Users\Som Praneeth\Downloads\notebook92e62133c0 (1).ipynb   (convnext_s22k_mv, finished run, smoke=False)
+  [PASS] model builds | timm | wavelet=False | params 50.639 M
+
+Multi-view adds 50.639 - 49.459 = 1.180 M parameters (the 2*d -> d gate); the backbone is shared.
+The scratch ResNet count 5,309,765 is in paper/NOTES.md line 41 (see NUMBER_TRACE.md).
+EfficientNetV2-S, DINOv2 and ResNet-50 counts are NOT traced here.

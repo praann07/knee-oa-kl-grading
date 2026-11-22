@@ -1,0 +1,87 @@
+{
+ "metric": "nll",
+ "arms": [
+  "convnext_s22k_448_3seed",
+  "convnext_s22k_llrd",
+  "convnext_s22k_mv",
+  "dinov2_attn_long_3seed"
+ ],
+ "best_single_on_val": "convnext_s22k_448_3seed",
+ "selected_counts": {
+  "convnext_s22k_448_3seed": 1
+ },
+ "validation": {
+  "convnext_s22k_448_3seed": {
+   "acc": 0.725103734439834,
+   "qwk": 0.8702413617726653,
+   "macro_f1": 0.7498806528729088,
+   "g1_recall": 0.6114285714285714,
+   "nll": 0.6994252065651674
+  },
+  "convnext_s22k_llrd": {
+   "acc": 0.7199170124481328,
+   "qwk": 0.8671737006605195,
+   "macro_f1": 0.7492821169106818,
+   "g1_recall": 0.5714285714285714,
+   "nll": 0.707381544817154
+  },
+  "convnext_s22k_mv": {
+   "acc": 0.7157676348547718,
+   "qwk": 0.8609956517167369,
+   "macro_f1": 0.7378618164382145,
+   "g1_recall": 0.5828571428571429,
+   "nll": 0.712149085966344
+  },
+  "dinov2_attn_long_3seed": {
+   "acc": 0.7053941908713693,
+   "qwk": 0.860343032920596,
+   "macro_f1": 0.7360697276381327,
+   "g1_recall": 0.5657142857142857,
+   "nll": 0.7510343790577823
+  }
+ },
+ "test": {
+  "A": {
+   "name": "A val-selected ensemble [headline]",
+   "acc": 0.732487922705314,
+   "qwk": 0.8862037464700296,
+   "macro_f1": 0.7470819477255817,
+   "g1_recall": 0.5405405405405406,
+   "ci95": [
+    0.7107487922705314,
+    0.7542270531400966
+   ],
+   "mcnemar_p_vs_B": 1.0,
+   "only_this_right": 0,
+   "only_B_right": 0
+  },
+  "B": {
+   "name": "B best single arm on val",
+   "acc": 0.732487922705314,
+   "qwk": 0.8862037464700296,
+   "macro_f1": 0.7470819477255817,
+   "g1_recall": 0.5405405405405406,
+   "ci95": [
+    0.7107487922705314,
+    0.7542270531400966
+   ],
+   "mcnemar_p_vs_B": NaN,
+   "only_this_right": 0,
+   "only_B_right": 0
+  },
+  "C": {
+   "name": "C equal-weight all arms",
+   "acc": 0.731280193236715,
+   "qwk": 0.8856291531209763,
+   "macro_f1": 0.7433824431950659,
+   "g1_recall": 0.5202702702702703,
+   "ci95": [
+    0.7101449275362319,
+    0.7524154589371981
+   ],
+   "mcnemar_p_vs_B": 0.9006532462520331,
+   "only_this_right": 31,
+   "only_B_right": 33
+  }
+ }
+}

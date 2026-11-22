@@ -1,0 +1,2 @@
+arm,split,arch,wavelet,raw_acc,tuned_acc,tuned_bal_acc,tuned_kappa,tuned_macro_f1,bias,smoke,weights
+convnext_s22k_mv,participant,timm,False,0.7361,0.7319,0.7415,0.8831,0.7367,"[0.1, 0.0, 0.0, 0.5, 0.0]",False,"timm convnext_small.fb_in22k_ft_in1k_384 pretrained (Internet on) | multi-view: full + joint band, shared backbone, gated"

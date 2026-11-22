@@ -1,0 +1,235 @@
+{
+  "created": "2026-11-19 08:35:37",
+  "test_arrays_accessed": false,
+  "arms": [
+    "convnext_s22k_448_3seed",
+    "dinov2_attn_long_3seed"
+  ],
+  "n_members": 6,
+  "basic": {
+    "n": 964,
+    "acc": 0.725103734439834,
+    "qwk": 0.8697180265373002,
+    "n_err": 265,
+    "off_by_one": 238,
+    "off_by_one_share": 0.8981132075471698,
+    "boundary_0_1": 114,
+    "boundary_1_2": 82,
+    "boundary_share": 0.7396226415094339,
+    "per_arm_acc": {
+      "convnext_s22k_448_3seed": 0.725103734439834,
+      "dinov2_attn_long_3seed": 0.7053941908713693
+    },
+    "label_counts": [
+      351,
+      175,
+      269,
+      140,
+      29
+    ]
+  },
+  "estimate": {
+    "nu_upper_bound": 0.2658698031087554,
+    "nu_ci": [
+      0.22402964027661998,
+      0.30870224850753913
+    ],
+    "ceiling_lower_bound": 0.7341301968912446,
+    "ceiling_lower_bound_ci": [
+      0.6912977514924609,
+      0.77597035972338
+    ],
+    "val_acc": 0.725103734439834,
+    "val_error_rate": 0.274896265560166,
+    "nu_over_error_rate": 0.9671641139503403,
+    "n_flagged": 201,
+    "flagged_share": 0.20850622406639005,
+    "adjacent_pair_mass": {
+      "0|1": 0.1310295761226783,
+      "1|2": 0.0857853189800734,
+      "2|3": 0.025086981683981123,
+      "3|4": 0.005019941183579744
+    },
+    "thresholds": [
+      0.5621523883095222,
+      0.43170888522106937,
+      0.5187276762489312,
+      0.697234438951644,
+      0.8430644856043479
+    ],
+    "per_arm_nu": {
+      "convnext_s22k_448_3seed": 0.2583164118174558,
+      "dinov2_attn_long_3seed": 0.30349673233799757
+    },
+    "Q": [
+      [
+        0.26205688523884046,
+        0.09827133196456518,
+        0.003779666614021737,
+        0.0,
+        0.0
+      ],
+      [
+        0.032758244158113126,
+        0.13785761083205939,
+        0.01091941471937104,
+        0.0,
+        0.0
+      ],
+      [
+        0.009528387814998483,
+        0.07486590426070236,
+        0.18648416152211317,
+        0.008167189555712986,
+        0.0
+      ],
+      [
+        0.0,
+        0.005639930709422712,
+        0.01691979212826814,
+        0.12125851025258833,
+        0.001409982677355678
+      ],
+      [
+        0.0,
+        0.0,
+        0.0,
+        0.0036099585062240665,
+        0.026473029045643155
+      ]
+    ],
+    "C": [
+      [
+        208.0,
+        78.0,
+        3.0,
+        0.0,
+        0.0
+      ],
+      [
+        24.0,
+        101.0,
+        8.0,
+        0.0,
+        0.0
+      ],
+      [
+        7.0,
+        55.0,
+        137.0,
+        6.0,
+        0.0
+      ],
+      [
+        0.0,
+        4.0,
+        12.0,
+        86.0,
+        1.0
+      ],
+      [
+        0.0,
+        0.0,
+        0.0,
+        3.0,
+        22.0
+      ]
+    ]
+  },
+  "estimator_check": [
+    {
+      "injected": 0.0,
+      "realised": 0.0,
+      "estimated": 0.2658698031087553,
+      "estimated_sd": 1.1102230246251565e-16,
+      "estimated_minus_baseline": 0.0
+    },
+    {
+      "injected": 0.05,
+      "realised": 0.05072614107883816,
+      "estimated": 0.3105340644524991,
+      "estimated_sd": 0.011981559035153591,
+      "estimated_minus_baseline": 0.044664261343743794
+    },
+    {
+      "injected": 0.1,
+      "realised": 0.0962136929460581,
+      "estimated": 0.3507206305352559,
+      "estimated_sd": 0.010579809196669177,
+      "estimated_minus_baseline": 0.08485082742650057
+    },
+    {
+      "injected": 0.15,
+      "realised": 0.15331950207468878,
+      "estimated": 0.380814016156879,
+      "estimated_sd": 0.011265297464379181,
+      "estimated_minus_baseline": 0.11494421304812369
+    },
+    {
+      "injected": 0.2,
+      "realised": 0.2010892116182573,
+      "estimated": 0.4055207236492736,
+      "estimated_sd": 0.013182241251356357,
+      "estimated_minus_baseline": 0.1396509205405183
+    }
+  ],
+  "confidence": {
+    "auroc_conf_vs_error": 0.741717278052204,
+    "ece": 0.10356420104263046,
+    "quartiles": [
+      {
+        "quartile": 1,
+        "conf_min": 0.7176768442710966,
+        "conf_max": 0.992129399585491,
+        "acc": 0.921161825726141,
+        "off_by_one_share_of_errors": 1.0
+      },
+      {
+        "quartile": 2,
+        "conf_min": 0.5918611994123044,
+        "conf_max": 0.7176363199704889,
+        "acc": 0.8340248962655602,
+        "off_by_one_share_of_errors": 0.775
+      },
+      {
+        "quartile": 3,
+        "conf_min": 0.4938728115633511,
+        "conf_max": 0.5916112609401121,
+        "acc": 0.6265560165975104,
+        "off_by_one_share_of_errors": 0.9222222222222223
+      },
+      {
+        "quartile": 4,
+        "conf_min": 0.3205123438394934,
+        "conf_max": 0.4938457944570245,
+        "acc": 0.5186721991701245,
+        "off_by_one_share_of_errors": 0.9051724137931034
+      }
+    ],
+    "n_members": 6,
+    "n_consensus_disagree": 119,
+    "consensus_share_of_errors": 0.4490566037735849,
+    "consensus_off_by_one_share": 0.8907563025210085,
+    "consensus_pairs": {
+      "1->0": 28,
+      "2->1": 27,
+      "0->1": 23,
+      "2->3": 11,
+      "2->0": 8,
+      "3->2": 7,
+      "1->2": 6,
+      "0->2": 3,
+      "3->1": 2,
+      "3->4": 2,
+      "4->3": 2
+    }
+  },
+  "caveats": [
+    "The confident-joint rate counts the models' own mistakes as possible label noise, so it is an upper bound and sits close to the error rate; the implied ceiling is only a lower bound.",
+    "Estimate comes from the models' own validation probabilities; a model error is not proof of a label error.",
+    "Models used the validation split for early stopping, so these probabilities are slightly optimistic; the noise estimate is biased downwards.",
+    "Confident learning assumes class-conditional noise; reader noise sits on neighbouring grades (see estimator check).",
+    "964 images, about two per participant: bootstrap intervals are slightly too narrow.",
+    "Only a radiologist re-read of the blinded sample gives a measured ceiling."
+  ]
+}
