@@ -1,0 +1,164 @@
+KNEE OA KL-GRADING PROJECT: LIST OF ALL WORK AND RESULTS
+Written 2026-12-01 by Jim (jim-mw11ajv7) for god. Read-only compilation: nothing re-run, no web, no edits to existing files.
+Repo root (R) = C:\Users\Som Praneeth\Desktop\dl final complete project\resnet_only_kaggle
+Snapshot copy (S) = C:\Users\Som Praneeth\Desktop\knee_oa_organized  (notebooks, result zips, paper copy; not the working repo)
+
+LEGEND
+  VERIFIED   = number read from a saved file listed on the same line (and traced in R\paper\NUMBER_TRACE.md where noted)
+  UNVERIFIED = I could not trace it to a file, or it comes from memory or an earlier web read
+  PLAN       = written down or built, but no result exists
+Terms: KL = Kellgren-Lawrence grade 0-4. QWK = quadratic weighted kappa. CI = bootstrap 95% interval on accuracy. McNemar p = exact paired test on raw test predictions. "3 seeds" = ONE probability-averaged ensemble of 3 models.
+
+====================================================================
+0. ONE-PARAGRAPH STATUS
+====================================================================
+Data: public Chen/Kaggle knee-OA benchmark, 5,778 train images, official test 1,656 images (828 participants, none shared with train).
+Clean protocol: participant-grouped validation split (train 4,814 / val 964 images), model chosen on validation only, test scored once, raw argmax.
+Best clean result: ConvNeXt-S, ImageNet-22k weights, 3-seed ensemble = 73.25% test accuracy (CI 71.1-75.4), QWK 0.8862. It was chosen on validation by select_on_val.py (run once).
+Every clean pretrained arm sits in 71.5-73.6% and all of them are inside each other's noise (CI half-width about 2.2 points; every McNemar p vs headline is above 0.05 except the weaker ResNet rows).
+We cannot claim SOTA, "best", "efficient" or "lightweight". The only higher published figure (Pi 2023, 76.93%) was selected on test labels.
+Realistic paper type: honest audit / negative-result paper. MIDL 2027 bans LLM-written prose, so the human must write the text.
+
+====================================================================
+1. MODEL RUNS ON THE OFFICIAL 1,656-IMAGE TEST SET (clean protocol)
+====================================================================
+Source for all rows: R\results\RESULTS_TABLE.md (made by R\kaggle_ablation\collect_results.py) and R\paper\RESULTS_FINAL.md. Run folders: R\results\kaggle_runs\<name>\ (metrics.json, preds_test.csv, probs.npz where saved).
+Status of every row below: VERIFIED (saved metrics.json and preds_test.csv in the folder).
+
+ #  Run folder                     What it is                                              Seeds  Acc %   95% CI      QWK     G1 recall  Params    McNemar p vs headline
+ 1  baseline224                    ResNet from scratch, image-level split, 224 px          2      67.27   64.9-69.5   0.8399  0.365      5.31 M    <0.001
+ 2  participant_split              Same ResNet, participant-grouped split                  2      67.75   65.4-70.0   0.8426  0.378      5.31 M    <0.001
+ 3  pretrained_r50                 ResNet-50 ImageNet                                      2      68.78   66.5-71.0   0.8587  0.524      n/t       <0.001
+ 4  pretrained_r50_4seed           ResNet-50 ImageNet                                      4      69.02   66.8-71.1   0.8606  0.503      n/t       <0.001
+ 5  pretrained_r50_wavelet         ResNet-50 + fixed Haar wavelet, gated fusion            2      71.44   69.2-73.6   0.8735  0.503      n/t       0.048
+ 6  pretrained_r50_wavelet_4seed   same, 4 seeds                                           4      69.57   67.3-71.9   0.8686  0.527      n/t       <0.001
+ 7  convnext_s_448_1seed           ConvNeXt-S (ImageNet-1k), 448 px                        1      72.89   70.6-75.1   0.8822  0.534      n/t       0.661
+ 8  convnext_s_448_3seed           ConvNeXt-S (ImageNet-1k), 448 px                        3      72.77   70.5-74.9   0.8837  0.510      n/t       0.519
+ 9  convnext_s_wavelet_448_1seed   ConvNeXt-S + wavelet                                    1      72.52   70.3-74.6   0.8788  0.537      n/t       0.375
+10  effnet_v2s_448_3seed           EfficientNetV2-S, 448 px                                3      72.16   70.0-74.5   0.8804  0.507      n/t       0.195
+11  dinov2_attn_280_3seed          DINOv2 ViT-B/14, attention pool, 12 epochs              3      71.50   69.3-73.7   0.8764  0.547      n/t       0.053
+12  dinov2_attn_long_3seed         DINOv2 ViT-B/14, attention pool, 25 epochs              3      71.68   69.4-74.0   0.8754  0.534      n/t       0.090
+13  convnext_s22k_448_3seed        ConvNeXt-S, ImageNet-22k weights  ** HEADLINE **        3      73.25   71.1-75.4   0.8862  0.540      49.459 M  reference
+14  convnext_s22k_llrd             #13 + layer-wise lr decay 0.85                          3      73.49   71.4-75.5   0.8846  0.527      49.459 M  0.699 (32/28)
+15  convnext_s22k_mv               #13 + multi-view (full image + central joint band,      3      73.61   71.5-75.7   0.8864  0.490      50.639 M  0.637 (59/53)
+                                   shared backbone, gated fusion), batch 12
+n/t = parameter count NOT traced to a saved file, so not reported (anything quoted from memory is UNVERIFIED).
+Params traced: scratch ResNet 5,309,765 (R\paper\NOTES.md line 41); 22k, LLRD 49.459 M and multi-view 50.639 M (R\paper\trace\params_llrd_mv.txt, copied from Kaggle build logs).
+Other metrics: headline (#13) balanced acc 0.7467, macro-F1 0.7471. LLRD: bal 0.7523, mF1 0.7506. Multi-view: bal 0.7481, mF1 0.7464.
+Rows #7-#15 are all inside each other's noise. Rows #1-#4 are clearly below the headline (p<0.001).
+Where the headline model errs: 443 of 1,656 wrong, 416 (94%) off by exactly one grade (R\ROADMAP.md section 2 and the confusion matrix quoted in R\paper\IDEA_FOR_PROFESSOR.md section 2).
+Bias-tuned ("tuned") test numbers exist in each metrics.json; they are NOT headline numbers (tuning looks at the test set).
+Run history notes:
+ - LLRD run: Kaggle notebook output decoded from C:\Users\Som Praneeth\Downloads\notebookb535922ff1.ipynb (2026-11-20). Val QWK per seed 0.8675/0.8594/0.8620 (plain 22k 0.8699/0.8623/0.8646).
+ - Multi-view run: Downloads\notebook92e62133c0 (1).ipynb (finished); the earlier notebook92e62133c0.ipynb was unfinished. Val QWK 0.8637/0.8619/0.8598, lower than plain 22k in all 3 seeds.
+ - Expected multi-view effect was 0 to +1 point; the result is a tie (test +0.36 raw vs plain 22k, p 0.637; validation worse).
+
+====================================================================
+2. VALIDATION-ONLY SELECTION (what chose the headline)
+====================================================================
+Script: R\kaggle_ablation\select_on_val.py. Run ONCE (metric = NLL, excluded dinov2_attn_280_3seed as the duplicate of the 25-epoch arm). Output: R\results\final_selection.json. Status: VERIFIED.
+ Arm                      Val acc %  Val QWK   Val NLL
+ ConvNeXt-S 22k           72.51      0.8702    0.6994  (selected)
+ 22k + LLRD               71.99      0.8672    0.7074
+ 22k + multi-view         71.58      0.8610    0.7121
+ DINOv2 attn 25 ep        70.54      0.8603    0.7510
+Greedy ensemble on validation picked only ConvNeXt-S 22k.
+Three candidates scored once on test: A (val-selected, headline) = B (best single arm) = 73.25% (CI 71.1-75.4, QWK 0.8862, mF1 0.7471, G1 recall 0.541); C (equal-weight all 4 arms) = 73.13% (CI 71.0-75.2, QWK 0.8856), McNemar vs B p=0.901 (31/33).
+The test set has now been used for the headline: NO further selection may use it.
+Validation predictions were saved only for the 4 arms above (probs.npz = yes). Other earlier arms have no saved validation predictions.
+
+====================================================================
+3. ANALYSES AND STUDIES
+====================================================================
+3a. Participant-split check (does leakage inflate accuracy?)
+    Files: R\paper\trace\participant_split_log.txt; runs #1 and #2 above. Result: image-level vs participant-grouped validation split changed official-test accuracy by +0.48 points (67.27 -> 67.75), inside the +-2.2 CI. 0 of 828 test participants appear in train. Status: VERIFIED, but only a scratch ResNet and 2 seeds. Cannot claim "leakage inflates accuracy". Participant IDs are inferred from the filename prefix (listed as a limitation).
+3b. Wavelet-fusion test (null result)
+    Runs #5, #6, #9. ResNet-50 4 seeds: 69.02 -> 69.57 (McNemar p 0.54). ConvNeXt-S 1 seed: 72.89 -> 72.52 (p 0.66). No gain. Status: VERIFIED (p-values quoted from R\paper\paper.tex and traced in R\paper\NUMBER_TRACE.md).
+3c. Contralateral (other knee) check
+    Files: R\paper\scripts\contralateral_descriptive.py, R\paper\trace\contralateral_descriptive_output.txt. Result: copying the other knee's true grade gives 53.1% accuracy (82.1% within one grade). No model using the other knee was run, so a contralateral gain is NOT claimable. Uses test labels descriptively only. Status: VERIFIED.
+3d. Ensemble checks
+    Equal-weight ensembles of ConvNeXt-S / EffNetV2-S / DINOv2: 72.89-72.95% vs 72.77%, p >= 0.17. Files R\paper\trace\ensemble_*.txt (per the earlier handoff). Status: VERIFIED earlier (R\paper\NUMBER_TRACE.md).
+3e. Label-noise ceiling analysis (E0), no GPU, validation probabilities only
+    Folder: R\results\label_noise_E0\ (summary.json, suspects_val.csv, two figures). summary.json says test_arrays_accessed = false.
+    Result on 964 validation images, 2 arms (ConvNeXt-S 22k + DINOv2 long, 6 members): val acc 72.51%, QWK 0.8697; estimated label-noise rate upper bound 26.6% (CI 22.4-30.9); implied accuracy ceiling lower bound 73.4% (CI 69.1-77.6); 201 images (20.9%) flagged; 89.8% of errors off by one grade; 74.0% of errors on the 0|1 and 1|2 boundaries.
+    Caveat from the file itself: the estimate counts model errors as possible label noise, so it is an UPPER bound on noise and only a LOWER bound on the ceiling; it is not a measured ceiling. Status: VERIFIED as a computation, weak as evidence.
+    Radiologist re-read sample: reread_blind.csv (300 rows) and reread_key.csv exist but the reader_kl_grade column is EMPTY. No radiologist has read it. Status: PLAN, not done.
+    Notebook builder: R\kaggle_ablation\build_e0_notebook.py, e0_label_noise_source.py, E0_label_noise_analysis.ipynb.
+3f. Reader-agreement ceiling (literature)
+    Pairwise reader QWK about 0.748 (Swiecicki 2022, arXiv 2207.12521). Our QWK 0.886 is already above it, so this does not give a ceiling for this dataset. Status: UNVERIFIED beyond the abstract read recorded in R\paper\IDEA_FOR_PROFESSOR.md.
+
+====================================================================
+4. EARLIER FROM-SCRATCH WORK (v1-v5)
+====================================================================
+ - Files: R\RESULTS (1).md, R\results.json, R\predict.py, R\knee_oa_resnet_only_kaggle.ipynb, R\predictions_all_test.csv, figures R\*.png, slides R\Knee_OA_ResNet_Project_v1..v9.pptx and .pdf.
+ - What: ResNet from scratch (no pretrained weights), rotation self-supervised pretraining, focal loss, ordinal labels, CleanLab down-weighting; 4 models, 3 architectures x seeds. Dated 2026-10-21.
+ - Result in R\RESULTS (1).md: official 1,656 test raw 66.61% (bal acc 0.689, QWK 0.833); bias-tuned 65.94% (QWK 0.825). On the 4,008-image set raw 65.82%. Earlier versions v1-v4 on that set: 46.1%, 31.1%, 51.0%, 54.5%. Status: VERIFIED that the file says this; I did not re-check the protocol (its split was a random 85/15 of the train folder; participant-grouping UNVERIFIED).
+ - Public weights repo praann07/knee-oa-kl-grading-resnet-scratch (release v1.0.0) is PUBLIC (per R\ROADMAP.md section 9).
+ - The headline ConvNeXt / EfficientNet / ResNet-50 checkpoints are NOT confirmed saved anywhere except possibly on Kaggle (R\ROADMAP.md section 11). Status: UNVERIFIED.
+
+====================================================================
+5. KAGGLE NOTEBOOKS (built; most never run)
+====================================================================
+Folder R\kaggle_ablation\. Generator: make_push_run.py (builds all from one source). Each starts with SMOKE_TEST = True. S\01_notebooks_kaggle_runs holds the earlier numbered run notebooks (1-19), including 18 (DINOv2, never run in that copy).
+ RAN, result saved: KNEE_OA_PUSH_RUN_FULL.ipynb (convnext_s22k), KNEE_OA_RUN_dinov2_attn_long, KNEE_OA_RUN_convnext_s22k_llrd, KNEE_OA_RUN_convnext_s22k_mv. Earlier ones: KNEE_OA_CONVNEXT*, KNEE_OA_EFFNET_3SEED_RUN, KNEE_OA_DINOV2_3SEED_RUN, KNEE_OA_FINAL_RUN (results in section 1).
+ BUILT, NO RESULT FOLDER IN results\kaggle_runs (so not run, as far as the files show):
+   KNEE_OA_RUN_convnextv2_b22k        ConvNeXt-V2 Base, 22k
+   KNEE_OA_RUN_convnext_s22k_emd      EMD ordinal loss
+   KNEE_OA_RUN_convnext_s22k_corn     CORN ordinal loss
+   KNEE_OA_RUN_convnext_s_wavelet_se  wavelet + squeeze-excite gate (optional)
+   KNEE_OA_RUN_swin_b22k, KNEE_OA_RUN_convnext_b22k  other backbones (quota)
+   KNEE_OA_RUN_convnext_s22k_mv_emd   multi-view + EMD (rule: only if mv not worse on validation; mv was worse, so not triggered)
+   E0_label_noise_analysis.ipynb      label-noise notebook (the CPU version of the analysis is done, section 3e)
+ Tests: kaggle_ablation\test_new_arms.py 27/29 pass (the 2 failures are optional imports coral_pytorch and timm, not installed locally); check_generated_arms.py 0 failures. The multi-view model's real ConvNeXt path ran on Kaggle (finished run), so it works.
+ Status of these 7 unrun notebooks: PLAN. The user said "stop experiments" (2026-11-22); god's 2026-11-04 decision was no more Kaggle runs.
+
+====================================================================
+6. PAPER AND DOCUMENT DRAFTS
+====================================================================
+ R\paper\paper.tex / paper.pdf (IEEEtran, 8 pp), built 2026-11-08. Audit-framed paper. STALE: still says ConvNeXt-S 72.77% is the headline; has no 22k/LLRD/multi-view/selection results. Text was AI-assisted; the MIDL ban means the human must rewrite the prose. Status: DRAFT. Its numbers trace to NUMBER_TRACE.md but are not the final table.
+ R\paper\midl\paper_midl.tex / paper_midl.pdf (17 pp, MIDL/PMLR scaffold), built 2026-11-18. STALE for the same reason; layout scaffold only; main text about 14 pp (Main limit 10, Clinical Translation 14). port_to_midl.py builds it from paper.tex. Status: SCAFFOLD, not submittable.
+ R\paper\RESULTS_FINAL.md (2026-11-22): final results table + validation selection + what is and is not supported. Status: VERIFIED, current. The source for the final paper numbers.
+ R\paper\NUMBER_TRACE.md: one row per paper number with its source file. Current through section "Added 2026-11-22".
+ R\paper\FAIR_SOTA_TABLE.md (2026-11-04): published numbers sorted into fair vs test-tuned. Fair/unclear: Chen 2019 69.7, KneeXNeT 72 (ensemble), Sekhri Swin 70.17, VL-OrdinalFormer 70.29. Test-tuned: Pi 2023 76.93. Excluded: AGE-Net 78.39 (own split), CLIP 76.94 (different data), ConvNeXt-Tiny 83.1 (relabelled), Inception-ResNet-V2 91.03 (enhanced images), ResNet-18 94.48 (implausible), SAM-Swin 78.80 (unverifiable), Tiulpin 66.71 (OAI to MOST, different task). Status: web-read; some entries snippet-only, UNVERIFIED.
+ R\paper\BENCHMARK_PROTOCOL.md (2026-11-04): audit of the Pi et al. 2023 protocol (code scores combinations on test labels; image-level folds). Status: partly UNVERIFIED (read through WebFetch quotes; the script that makes the final selection was not read).
+ R\paper\LITERATURE_CHECK.md (2026-11-08): MIDL 2027 facts, LLM policy, literature checks. Status: web-read 2026-11-04; re-check before submitting.
+ R\paper\PROPOSAL.md / PROPOSAL.pdf (2026-11-01): mini-paper proposal. R\paper\PLAN_FINAL.md (2026-11-01): earlier plan (leakage-aware scratch baseline). R\paper\CROSS_EXAM.md (2026-11-01): reviewer-2 cross-examination of our own work. R\paper\NOTES.md (2026-10-23): paper build notes and a [VERIFY] list. Status: older planning documents, partly superseded.
+ R\paper\IDEA_FOR_PROFESSOR.md (2026-11-18): plan to push past 73% and an honest 80% estimate (about 2% chance of 80% clean; realistic 73-75%; my judgement, not a measurement). Status: PLAN document. Two of its experiments (E0 label noise, multi-view) have since been done; the multi-view result is a tie.
+ R\ROADMAP.md (2026-11-08, later updated): how to run the Kaggle notebooks, selection rules, decision tree, MIDL steps, cleanup note. Status: current as a how-to; most of its run list will not be run.
+ R\paper\midl\HUMAN_CHECKLIST.md (2026-11-19): what only the human can do for MIDL.
+ R\Knee_OA_Architecture.html, knee_oa_flow.html, knee_oa_resnet_only_architecture.html: early architecture pages. S\Knee_OA_KL_benchmark_novelty_report.md: earlier novelty report (not re-read this session; content UNVERIFIED).
+
+====================================================================
+7. SCRIPTS AND TOOLS
+====================================================================
+ R\kaggle_ablation\collect_results.py   ingest results.zip, McNemar + bootstrap table -> results\RESULTS_TABLE.md
+ R\kaggle_ablation\select_on_val.py     validation-only selection; refuses a second run without --force
+ R\kaggle_ablation\make_push_run.py, new_arms_sections.py, mv_arm_sections.py   notebook generators (multi-view model = MVTimmNet)
+ R\kaggle_ablation\decode_zip_from_log.py   recovers results.zip from a notebook log
+ R\paper\scripts\{make_figs,make_v2_figs,make_v3_assets,stats,parse_logs,params,check_numbers,dinov2_assets,contralateral_descriptive,make_proposal_fig}.py   figures, statistics, number checks (absolute paths inside; adjust before re-running)
+ Status: VERIFIED present; the CPU tests above pass.
+
+====================================================================
+8. GIT AND SHARING STATE
+====================================================================
+ Remote https://github.com/praann07/knee-oa-kl-grading.git (ROADMAP.md calls it private; the weights repo is public). Local HEAD = origin/main = 54739e4 "Add LLRD and multi-view Kaggle results, validation-only selection, final results table". Everything committed is pushed (VERIFIED with git log).
+ Not committed: untracked folder results\kaggle_runs\convnext_s22k_mv\x\ (a duplicate of the multi-view result; a delete was blocked by a hook, so the human must remove it). The tracked file R\gradcam_examples.png shows as deleted in the working tree (unstaged); who deleted it is UNVERIFIED.
+ Hive: board.md and tasks.json were empty at my last check; this request is the only open message.
+
+====================================================================
+9. NOT DONE / NEEDS THE HUMAN
+====================================================================
+ DEADLINES (MIDL 2027, 23:59 AoE): abstract registration was 30 Nov 2026 (yesterday). Whether it was registered is UNVERIFIED. Full paper due 4 Dec 2026 (3 days from today). Re-check https://2027.midl.io (dates were read 2026-11-04).
+ HUMAN MUST WRITE (MIDL bans LLM-written substantive text): abstract, introduction, related work, discussion, limitations, conclusion. The text now in paper.tex and paper_midl.tex was AI-assisted and must be rewritten. Tables, numbers and figures can be reused.
+ HUMAN DECIDES: track (Main 10 pp vs Clinical Translation 14 pp; current build is about 14 pp of main text); authors, affiliations, OpenReview accounts; whether review is blind (remove the GitHub link if so); supervisor sign-off on venue and on a radiologist re-read of about 300 validation images.
+ PAPER NUMBERS NOT YET REBUILT: paper.tex and paper_midl.tex still show 72.77% as the headline and lack the LLRD, multi-view and selection results. Proposed (the user never said "go"): rebuild the LaTeX tables and PDF from R\paper\RESULTS_FINAL.md only.
+ NOT DONE EXPERIMENTS:
+   - Test-inflation demo (shows how selecting on test inflates accuracy): would touch test labels, needs the human's OK.
+   - Seven built notebooks never run (convnextv2_b22k, emd, corn, wavelet_se, swin_b22k, convnext_b22k, mv_emd). Stopped by decision.
+   - Radiologist re-read of the 300-image blind sample (reader grades empty).
+   - External-dataset test (the user asked on 2026-12-01 "lets try to work on different datasets"): NOT started; no answer recorded in a file. A candidate seen in an earlier web search, NOT re-verified: Gornale and Patravali "Digital Knee X-ray Images" (Mendeley doi 10.17632/t9ndx37v5h.1, about 1,650 images, 2 expert labels, CC BY 4.0). It needs a saved checkpoint of the headline model; checkpoints are NOT confirmed saved (UNVERIFIED), so it would mean re-training on Kaggle.
+   - Parameter counts / FLOPs are not traced for ConvNeXt-S 1k, EffNetV2-S, DINOv2 and ResNet-50, so no accuracy-per-parameter claim is possible. The only small model (scratch ResNet, 5.31 M) is 5-6 points below the headline.
+   - Not done / limitations: calibration analysis, external validation, per-seed test accuracies for ConvNeXt/EffNet/R50 (not saved), DINOv2 possibly under-trained, backbone and input size are confounded (list in R\ROADMAP.md section 8).
+ CLEANUP (not done; needs a list the human checks): the parent folder (about 350 MB: all_model_weights.zip, knee_oa_model.pt, a 15 MB notebook, many PNGs); the weights repo is public; duplicate folder convnext_s22k_mv\x\.
+ DO NOT WRITE: "SOTA", "best", "efficient", "lightweight", "leakage inflates accuracy", any contralateral gain, 80%.
+ PUSH RULE: nothing is pending to push now (HEAD = origin). Any new commit needs the human's explicit yes.
